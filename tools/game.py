@@ -221,6 +221,36 @@ def text(value):
     return isinstance(value, str) and value.strip().lower() not in {"","todo","tbd","pendiente","n/a","...","ok"}
 
 
+def requirements(spec):
+    required = set(CORE)
+    for item in spec["requirements"]:
+        key = item["id"]
+        need(isinstance(key, str) and re.fullmatch(r"R[0-9]+", key), "ID de requisito inválido")
+        need(key not in required, "Requisito duplicado: " + key)
+        required.add(key)
+    for key, items in EXTRA.items():
+        if spec["features"][key]:
+            required.update(items)
+    return sorted(required)
+
+
+def checklist(root):
+    spec = read(root / "game.json")
+    need(spec.get("requirements"), "Define primero los requisitos de la idea")
+    version = fingerprint(root)
+    path = root / "evidence" / ("pending-" + version[:16] + ".json")
+    need(not path.parent.is_symlink() and not path.is_symlink(), "Ruta de evidencias enlazada")
+    if not path.exists():
+        cases = []
+        for key in requirements(spec):
+            case = {"id":key, "status":"pending", "steps":"", "observed":"", "file":"", "sha256":""}
+            if key == "dos_clientes":
+                case["clients"] = 0
+            cases.append(case)
+        write(path, as_json({"revision":version, "studio":"", "open_issues":[], "cases":cases}))
+    return str(path)
+
+
 def gate(root):
     """Comprueba consistencia y cobertura. No determina si una captura o un registro es auténtico."""
     spec, work = read(root / "game.json"), read(root / "work.json")
@@ -247,10 +277,7 @@ def gate(root):
     need(isinstance(work.get("baseline"),dict) and work["baseline"], "Falta la huella inicial")
     need(any(p != CONFIG.as_posix() and work["baseline"].get(p) != h for p,h in current.items()),
          "La muestra no cuenta como entrega. Implementa la idea.")
-    required = ids | set(CORE)
-    for name in EXTRA:
-        if features[name]:
-            required.update(EXTRA[name])
+    required = set(requirements(spec))
     proofs = (root / "evidence").resolve()
     need(proofs.parent == root and proofs.name == "evidence", "Carpeta de evidencia fuera del proyecto")
     report = read(proofs / "report.json")
@@ -274,7 +301,9 @@ def gate(root):
 def status(root):
     work = read(root / "work.json")
     left = [task["title"] for task in work["tasks"] if task["status"] != "done"]
-    return as_json({"revision": fingerprint(root), "pending": left, "blockers": work["blockers"], "next": work["next"]})
+    spec = read(root / "game.json")
+    return as_json({"revision": fingerprint(root), "pending": left,
+                    "required_cases": requirements(spec), "blockers": work["blockers"], "next": work["next"]})
 
 
 def main():
@@ -287,7 +316,7 @@ def main():
     args = new.add_mutually_exclusive_group(required=True)
     args.add_argument("--idea")
     args.add_argument("--spec", type=Path)
-    for command in ("build", "status", "gate", "hash"):
+    for command in ("build", "status", "gate", "hash", "checklist"):
         subs.add_parser(command).add_argument("path", type=Path, default=Path.cwd(), nargs="?")
     cli = parser.parse_args()
     root = cli.path.resolve()
@@ -296,7 +325,7 @@ def main():
     elif cli.command == "hash":
         print(digest(root.read_bytes()) if root.is_file() else fingerprint(root))
     else:
-        print({"build": build, "gate": gate, "status": status}[cli.command](root))
+        print({"build": build, "gate": gate, "status": status, "checklist": checklist}[cli.command](root))
 
 
 if __name__ == "__main__":

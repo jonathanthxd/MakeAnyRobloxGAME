@@ -108,6 +108,32 @@ class Projects(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"revisión"):
             game.gate(self.dst)
 
+    def test_checklist_is_pending_and_never_overwrites(self):
+        with self.assertRaises(ValueError):
+            game.checklist(self.dst)
+        spec = game.read(self.dst / "game.json")
+        spec["features"]["compras"] = True
+        spec["features"]["persistencia"] = True
+        spec["requirements"] = [{"id":"R1"}]
+        self.put("game.json", spec)
+        out = Path(game.checklist(self.dst))
+        pending = game.read(out)
+        self.assertTrue(all(c["status"]=="pending" for c in pending["cases"]))
+        keys = {c["id"] for c in pending["cases"]}
+        self.assertTrue({"R1","guardado_datos","recuperacion","recibo_repetido","dos_clientes"} <= keys)
+        out.write_text("local")
+        self.assertEqual(Path(game.checklist(self.dst)).read_text(), "local")
+
+    def test_example_scripts(self):
+        for mode in game.MODES[1:]:
+            tree = ET.parse(ROOT / "examples" / (mode+".rbxlx"))
+            codes = [e.text for e in tree.findall(".//ProtectedString")]
+            self.assertEqual(6, len(codes))
+            self.assertTrue(any('Mode = "'+mode+'"' in s for s in codes))
+            for p in (ROOT/"src").rglob("*.luau"):
+                if p.name!="Config.luau":
+                    self.assertIn(p.read_text(encoding="utf-8"), codes)
+
     def test_source_archive(self):
         for f in (ROOT/"kit").rglob("*.zip"):
             with zipfile.ZipFile(f) as z:
