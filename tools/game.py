@@ -90,7 +90,8 @@ def create(destination, name, idea, mode="libre"):
         shutil.copytree(ROOT / "library", tmp / "library")
         shutil.copytree(ROOT / "plantillas", tmp / "plantillas")
         shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.md", tmp / "THIRD_PARTY_NOTICES.md")
-        shutil.copytree(ROOT / ".agents", tmp / ".agents")
+        if (ROOT / ".agents").is_dir():
+            shutil.copytree(ROOT / ".agents", tmp / ".agents")
         for file in ("AGENTS.md", "PROMPT.md"):
             shutil.copyfile(ROOT / file, tmp / file)
         shutil.copyfile(ROOT / "plantillas/RECURSOS.csv", tmp / "RECURSOS.csv")
