@@ -1,0 +1,50 @@
+name: Verificar MakeAnyRobloxGAME
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tests/**', 'tools/**', 'mcp/**', 'library/modules/**', 'default.project.json', '.github/workflows/check.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Probar el generador y el control de entrega
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 tools/game.py build .
+      - name: Preparar herramientas oficiales con versiones fijas
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/roblox-tools"
+          mkdir -p "$dest"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/luau-lang/luau/releases/download/0.713/luau-ubuntu.zip -o "$dest/luau.zip"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip -o "$dest/rojo.zip"
+          unzip -q "$dest/luau.zip" -d "$dest"
+          unzip -q "$dest/rojo.zip" -d "$dest"
+          chmod +x "$dest/luau" "$dest/luau-compile" "$dest/rojo"
+          echo "$dest" >> "$GITHUB_PATH"
+      - name: Compilar Luau y ejecutar las pruebas de dominio
+        run: |
+          set -euo pipefail
+          find src mcp library/modules tests build -type f -name '*.luau' -print0 | xargs -0 -n 1 luau-compile --binary > /dev/null
+          luau tests/rules.luau
+      - name: Construir con Rojo y comprobar los seis scripts
+        run: |
+          rojo build default.project.json -o build/rojo.rbxlx
+          python3 tests/check_rojo.py build/rojo.rbxlx
+      - name: Probar el juego contra objetos de prueba sin Studio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends liblua5.4-0
+          python3 tests/lua54.py
+          python3 tests/studio_mock.py

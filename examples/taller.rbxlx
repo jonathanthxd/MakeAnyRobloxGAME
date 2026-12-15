@@ -1,0 +1,637 @@
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="StarterPlayer" referent="RBX4F61D8E730FA3C6CFFFC2147623F3EF3">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX4F922F948FA5965003F43C852D371E26">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="RBX33BAE6CC27844E0AE6392768CE3F23CD">
+        <Properties>
+          <string name="Name">TFLClient</string>
+        </Properties>
+        <Item class="LocalScript" referent="RBXDD28EA9326508B94E70A9DF27C5A996E">
+          <Properties>
+            <string name="Name">Hud</string>
+            <ProtectedString name="Source">--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.TFLShared.Config)
+local player = Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "TFLGardenHUD"
+gui.ResetOnSpawn = false
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local ink = Color3.fromRGB(19, 48, 54)
+local lime = Color3.fromRGB(207, 249, 131)
+local gold = Color3.fromRGB(255, 211, 117)
+local white = Color3.fromRGB(246, 250, 245)
+local panel = Instance.new("Frame")
+panel.Name = "Round"
+panel.AnchorPoint = Vector2.new(0.5, 0)
+panel.Position = UDim2.new(0.5, 0, 0, 6)
+panel.Size = UDim2.new(0.94, 0, 0, 94)
+panel.BackgroundColor3 = ink
+panel.BackgroundTransparency = 0.08
+panel.BorderSizePixel = 0
+panel.Parent = gui
+local bounds = Instance.new("UISizeConstraint")
+bounds.MaxSize = Vector2.new(460, 94)
+bounds.Parent = panel
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 16)
+corner.Parent = panel
+
+local function label(name, y, height, size, color)
+	local item = Instance.new("TextLabel")
+	item.Name = name
+	item.Position = UDim2.fromOffset(10, y)
+	item.Size = UDim2.new(1, -20, 0, height)
+	item.BackgroundTransparency = 1
+	item.Font = Enum.Font.BuilderSansBold
+	item.TextColor3 = color
+	item.TextScaled = true
+	item.Text = ""
+	item.Parent = panel
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = 9
+	limit.MaxTextSize = size
+	limit.Parent = item
+	return item
+end
+
+local title = label("Title", 6, 18, 15, lime)
+title.Text = Config.Title
+local hint = label("Goal", 27, 26, 20, white)
+local stats = label("Stats", 55, 18, 14, gold)
+local track = Instance.new("Frame")
+track.Name = "Track"
+track.Position = UDim2.fromOffset(16, 80)
+track.Size = UDim2.new(1, -32, 0, 5)
+track.BackgroundColor3 = Color3.fromRGB(80, 106, 109)
+track.BorderSizePixel = 0
+track.Parent = panel
+local fill = Instance.new("Frame")
+fill.Name = "Progress"
+fill.BackgroundColor3 = lime
+fill.BorderSizePixel = 0
+fill.Parent = track
+
+local function setText(item, value)
+	if item.Text ~= value then
+		item.Text = value
+	end
+end
+
+local function updateMarkers()
+	local scene = workspace:FindFirstChild("TFLGarden")
+	if not scene then
+		return
+	end
+	local choices = " " .. (player:GetAttribute("TFLNext") or "") .. " "
+	for n = 1, 6 do
+		local spot = scene:FindFirstChild("Station" .. n)
+		if spot then
+			local active = string.find(choices, " " .. n .. " ", 1, true) ~= nil
+			local board = spot:FindFirstChild("Sign")
+			local num = board and board:FindFirstChild("Number")
+			if num and num:IsA("TextLabel") then
+				if active then
+					num.BackgroundColor3 = lime
+					num.Text = "› " .. n
+				else
+					num.BackgroundColor3 = white
+					num.Text = tostring(n)
+				end
+			end
+			local prompt = spot:FindFirstChildOfClass("ProximityPrompt")
+			if prompt then
+				prompt.Enabled = active
+			end
+		end
+	end
+end
+
+local previous = -1
+local previousGoal = -1
+local nextScan = 0
+local lastChoice = ""
+while gui.Parent do
+	local score = player:GetAttribute("TFLScore") or 0
+	local goal = player:GetAttribute("TFLGoal") or 1
+	local clock = workspace:GetServerTimeNow()
+	local left = math.max(0, math.ceil((player:GetAttribute("TFLTime") or 0) - clock))
+	local pulse = player:GetAttribute("TFLPulse") or 0
+	local count = pulse &gt; 0 and "  ·  Pulso " .. math.max(0, math.ceil(pulse - clock)) or ""
+	local wins = player:GetAttribute("TFLWins") or 0
+	setText(hint, player:GetAttribute("TFLHint") or "Preparando las islas")
+	setText(stats, string.format("%d/%d  ·  %ds  ·  Victorias %d%s", score, goal, left, wins, count))
+	if previous ~= score or previousGoal ~= goal then
+		fill.Size = UDim2.fromScale(math.clamp(score / math.max(goal, 1), 0, 1), 1)
+		previous = score
+		previousGoal = goal
+	end
+	local choice = player:GetAttribute("TFLNext") or ""
+	if lastChoice ~= choice or clock &gt;= nextScan then
+		updateMarkers()
+		nextScan = clock + 1
+		lastChoice = choice
+	end
+	task.wait(0.2)
+end
+</ProtectedString>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX22473C051FC46D3FD3DF633E9D57E875">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="RBX78288B4FCBB735C386DF4D7ABE9DC8DB">
+      <Properties>
+        <string name="Name">TFLServer</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX1EFECC1E87947C158AB560C6181E37F7">
+        <Properties>
+          <string name="Name">Guard</string>
+          <ProtectedString name="Source">--!strict
+-- Las comparaciones positivas descartan distancias no finitas y tiempos fuera de la ronda.
+local Guard = {}
+
+function Guard.allowed(now, deadline, last, distance)
+	return now &gt;= 0 and now &lt; deadline and now - last &gt;= 0.25 and distance &gt;= 0 and distance &lt;= 10
+end
+
+function Guard.award(profile, roundId)
+	if profile.lastWin &gt;= roundId then
+		return false
+	end
+	profile.lastWin = roundId
+	profile.wins = profile.wins + 1
+	return true
+end
+
+return Guard
+</ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="RBXFFB2CB2459AC45702EFBC4DF9D12AFE0">
+        <Properties>
+          <string name="Name">Main</string>
+          <ProtectedString name="Source">--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.TFLShared.Config)
+local Rules = require(script.Parent.Rules)
+local Guard = require(script.Parent.Guard)
+local Scene = require(script.Parent.Scene)
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local world = Scene.build(Config.Mode)
+local profiles = {}
+local roundId = 0
+local phase = "waiting"
+local deadline = 0
+local pulseAt = 0
+local wave = 0
+local team = Rules.new(Config.Mode, roundId)
+
+local function resetPosition(player)
+	local character = player.Character
+	if character then
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			character:PivotTo(world.spawn.CFrame * CFrame.new(0, 5, 0))
+		end
+	end
+end
+
+local function position(player)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local unit = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not unit or unit.Health &lt;= 0 or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	return root.Position
+end
+
+local function refresh(player, profile)
+	local state = profile.state
+	local done = state.count &gt;= state.goal
+	local text = Rules.hint(state, wave)
+	if phase == "active" and done then
+		Guard.award(profile, roundId)
+	elseif phase == "results" then
+		text = done and "¡Victoria! Nueva ronda en breve" or "Fin de ronda · Vuelve a intentarlo"
+	elseif phase == "waiting" then
+		text = "Preparando las islas"
+	end
+	player:SetAttribute("TFLHint", text)
+	player:SetAttribute("TFLWins", profile.wins)
+	player:SetAttribute("TFLScore", state.count)
+	player:SetAttribute("TFLGoal", state.goal)
+	player:SetAttribute("TFLNext", phase == "active" and Rules.remaining(state, wave) or "")
+	player:SetAttribute("TFLTime", deadline)
+	player:SetAttribute("TFLPulse", phase == "active" and not done and pulseAt or 0)
+	player:SetAttribute("TFLPhase", phase)
+end
+
+local function refreshAll()
+	for player, profile in pairs(profiles) do
+		refresh(player, profile)
+	end
+end
+
+local function newState()
+	if Config.Mode == "equipo" then
+		return team
+	end
+	return Rules.new(Config.Mode, roundId)
+end
+
+local function join(player)
+	if profiles[player] or player.Parent ~= Players then
+		return
+	end
+	local profile = { wins = 0, lastWin = 0, state = newState(), last = -1 }
+	profiles[player] = profile
+	player.RespawnLocation = world.spawn
+	resetPosition(player)
+	refresh(player, profile)
+end
+
+Players.PlayerAdded:Connect(join)
+Players.PlayerRemoving:Connect(function(player)
+	profiles[player] = nil
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+	join(player)
+end
+
+for index, station in ipairs(world.stations) do
+	local prompt = station:FindFirstChildOfClass("ProximityPrompt")
+	if prompt then
+		prompt.Triggered:Connect(function(player)
+			local profile = profiles[player]
+			local pos = position(player)
+			local clock = now()
+			if phase ~= "active" or not profile or not pos then
+				return
+			end
+			if not Guard.allowed(clock, deadline, profile.last, (pos - station.Position).Magnitude) then
+				return
+			end
+			profile.last = clock
+			if Rules.activate(profile.state, index) then
+				if Config.Mode == "equipo" then
+					refreshAll()
+				else
+					refresh(player, profile)
+				end
+			end
+		end)
+	end
+end
+
+local function startRound(clock)
+	roundId = roundId + 1
+	phase = "active"
+	wave = 0
+	team = Rules.new(Config.Mode, roundId)
+	deadline = clock + Config.RoundSeconds
+	pulseAt = Config.Mode == "refugio" and clock + 12 or 0
+	for player, profile in pairs(profiles) do
+		profile.state = newState()
+		profile.last = -1
+		resetPosition(player)
+	end
+	refreshAll()
+	print("[TFL] " .. Config.Revision .. " · " .. Config.Mode .. " · ronda " .. roundId)
+end
+
+local function update(clock)
+	if not next(profiles) then
+		phase = "waiting"
+		return
+	end
+	if phase == "waiting" or (phase == "results" and clock &gt;= deadline) then
+		startRound(clock)
+		return
+	end
+	local allDone = true
+	for player, profile in pairs(profiles) do
+		local pos = position(player)
+		if pos and pos.Y &lt; world.spawn.Position.Y - 12 then
+			resetPosition(player)
+		end
+		if profile.state.count &lt; profile.state.goal then
+			allDone = false
+		end
+	end
+	if phase ~= "active" then
+		return
+	end
+	if allDone or clock &gt;= deadline then
+		phase = "results"
+		deadline = clock + Config.BreakSeconds
+		pulseAt = 0
+		refreshAll()
+	elseif pulseAt &gt; 0 and clock &gt;= pulseAt then
+		for player, profile in pairs(profiles) do
+			local state = profile.state
+			local spot = world.stations[Rules.target(state, wave)]
+			local pos = position(player)
+			if spot then
+				Rules.pulse(state, pos ~= nil and (pos - spot.Position).Magnitude &lt;= 7)
+			end
+		end
+		wave = wave + 1
+		pulseAt = clock + 12
+		refreshAll()
+	end
+end
+
+while world.root.Parent do
+	update(now())
+	task.wait(0.2)
+end
+</ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX973D5DF4B1084FB8AF4C14BFB905903B">
+        <Properties>
+          <string name="Name">Rules</string>
+          <ProtectedString name="Source">--!strict
+-- Dominio puro. No consulta servicios, tiempo real, jugadores ni objetos 3D.
+local Rules = {}
+
+local order = {
+	circuito = { 1, 2, 3, 4, 5, 6 },
+	reparto = { 1, 4, 2, 5, 3, 6 },
+	taller = { 1, 2, 6, 3, 4, 6, 2, 5, 6 },
+}
+local labels = {
+	islas = "Enciende las seis balizas",
+	circuito = "Sigue la ruta en orden",
+	reparto = "Entrega tres paquetes",
+	equipo = "Enciendan las balizas juntos",
+	refugio = "Resiste tres pulsos seguidos",
+	taller = "Fabrica tres piezas",
+}
+local shelterOrder = { 1, 4, 2, 6, 3, 5 }
+
+function Rules.new(mode, seed)
+	assert(labels[mode], "Modo desconocido")
+	local sequence = order[mode]
+	return {
+		mode = mode,
+		seed = seed,
+		count = 0,
+		goal = mode == "refugio" and 3 or (sequence and #sequence or 6),
+		seen = {},
+	}
+end
+
+function Rules.target(state, wave)
+	if state.count &gt;= state.goal then
+		return 0
+	end
+	if state.mode == "refugio" then
+		return shelterOrder[1 + (wave + state.seed - 1) % #shelterOrder]
+	end
+	local sequence = order[state.mode]
+	return sequence and sequence[state.count + 1] or 0
+end
+
+function Rules.hint(state, wave)
+	if state.count &gt;= state.goal then
+		return "¡Objetivo cumplido!"
+	end
+	local target = Rules.target(state, wave)
+	if state.mode == "refugio" then
+		return "Quédate en la estación " .. target .. " al llegar el pulso"
+	elseif state.mode == "reparto" then
+		return (state.count % 2 == 0 and "Recoge en " or "Entrega en ") .. target
+	elseif state.mode == "taller" then
+		return (target == 6 and "Ensambla en " or "Busca material en ") .. target
+	elseif target &gt; 0 then
+		return "Activa la estación " .. target
+	end
+	return labels[state.mode]
+end
+
+function Rules.activate(state, station)
+	if state.count &gt;= state.goal or state.mode == "refugio" then
+		return false
+	end
+	if type(station) ~= "number" or station % 1 ~= 0 or station &lt; 1 or station &gt; 6 then
+		return false
+	end
+	local expected = Rules.target(state, 0)
+	if expected == 0 then
+		if state.seen[station] then
+			return false
+		end
+		state.seen[station] = true
+	elseif expected ~= station then
+		return false
+	end
+	state.count = state.count + 1
+	return true
+end
+
+function Rules.pulse(state, sheltered)
+	if state.mode ~= "refugio" or state.count &gt;= state.goal then
+		return
+	end
+	if sheltered then
+		state.count = state.count + 1
+	else
+		state.count = 0
+	end
+end
+
+function Rules.remaining(state, wave)
+	local target = Rules.target(state, wave)
+	local ids = {}
+	for n = 1, 6 do
+		if n == target or (target == 0 and not state.seen[n] and state.count &lt; state.goal) then
+			table.insert(ids, tostring(n))
+		end
+	end
+	return table.concat(ids, " ")
+end
+
+return Rules
+</ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBXA4302940138085212B160FDB853CBC00">
+        <Properties>
+          <string name="Name">Scene</string>
+          <ProtectedString name="Source">--!strict
+-- Todo lo creado durante Play vive en un modelo separado. El editor conserva su mapa.
+local Scene = {}
+local v = Vector3.new
+local rgb = Color3.fromRGB
+local grass = rgb(121, 193, 133)
+local slate = rgb(53, 93, 100)
+local navy = rgb(24, 56, 68)
+local paint = rgb(245, 239, 206)
+local gold = rgb(255, 194, 82)
+
+local function piece(root, name, size, frame, color, material)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.Size = size
+	part.CFrame = frame
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = root
+	return part
+end
+
+local function disk(root, name, pos, diameter, depth, color)
+	local part = piece(root, name, v(depth, diameter, diameter), CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2), color, nil)
+	part.Shape = Enum.PartType.Cylinder
+	return part
+end
+
+local function island(root, pos, diameter)
+	disk(root, "Roca", pos - v(0, 4, 0), diameter - 5, 5, slate)
+	disk(root, "Suelo", pos - v(0, 1, 0), diameter, 2, grass)
+	disk(root, "Anillo", pos - v(0, 2.1, 0), diameter + 0.1, 0.35, paint)
+end
+
+local function tree(root, pos)
+	piece(root, "Tronco", v(1, 4, 1), CFrame.new(pos + v(0, 2, 0)), slate, nil)
+	for n = 1, 2 do
+		local size = n == 1 and 4.5 or 3.2
+		local color = n == 1 and rgb(38, 132, 102) or rgb(162, 215, 105)
+		piece(root, "Copa", v(size, 3, size), CFrame.new(pos + v(0, 2 + n * 2, 0)) * CFrame.Angles(0, n, 0), color, nil)
+	end
+end
+
+local function sign(anchor, number)
+	local board = Instance.new("BillboardGui")
+	board.Name = "Sign"
+	board.Size = UDim2.fromOffset(40, 40)
+	board.StudsOffsetWorldSpace = v(0, 5, 0)
+	board.AlwaysOnTop = true
+	board.Parent = anchor
+	local label = Instance.new("TextLabel")
+	label.Name = "Number"
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.BuilderSansExtraBold
+	label.TextSize = 21
+	label.Text = tostring(number)
+	label.TextColor3 = navy
+	label.BackgroundColor3 = gold
+	label.BorderSizePixel = 0
+	label.Parent = board
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = label
+end
+
+function Scene.build(mode)
+	assert(not workspace:FindFirstChild("TFLGarden"), "TFLGarden ya existe. Usa una copia independiente.")
+	local map = Instance.new("Model")
+	map.Name = "TFLGarden"
+	local center = v(0, 28, 0)
+	island(map, center, 31)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "GardenSpawn"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = v(8, 1, 8)
+	spawn.Position = center + v(0, 0.35, 0)
+	spawn.Color = paint
+	spawn.Parent = map
+	local stations = {}
+	for n = 1, 6 do
+		local angle = math.pi * (n - 1) / 3
+		local dir = v(math.sin(angle), 0, -math.cos(angle))
+		local side = v(-dir.Z, 0, dir.X)
+		local pos = center + dir * 43
+		island(map, pos, 23)
+		local frame = CFrame.lookAt(center + dir * 24, pos)
+		piece(map, "Puente", v(8, 1, 24), frame * CFrame.new(0, -0.45, 0), paint, Enum.Material.WoodPlanks)
+		for _, edge in ipairs({ -1, 1 }) do
+			piece(map, "Borde", v(0.45, 1.25, 24), frame * CFrame.new(edge * 4, 0, 0), slate, nil)
+		end
+		tree(map, pos + dir * 6.8 + side * 4)
+		tree(map, pos + dir * 5 - side * 6)
+		local anchor = disk(map, "Station" .. n, pos + v(0, 0.15, 0), 10, 0.4, navy)
+		local light = disk(map, "Luz", pos + v(0, 0.4, 0), 8.7, 0.2, gold)
+		light.Material = Enum.Material.Neon
+		light.CastShadow = false
+		sign(anchor, n)
+		if mode ~= "refugio" then
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = "Interact"
+			prompt.ActionText = "Activar"
+			prompt.ObjectText = "Estación " .. n
+			prompt.MaxActivationDistance = 9
+			prompt.RequiresLineOfSight = false
+			prompt.HoldDuration = 0.15
+			prompt.Parent = anchor
+		end
+		stations[n] = anchor
+	end
+	map.Parent = workspace
+	return { root = map, spawn = spawn, stations = stations }
+end
+
+return Scene
+</ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX015C69F4ED8851E245EACFBFFC0D8496">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="RBXC1D7F631AF50FDD3CACEA146254F7ACE">
+      <Properties>
+        <string name="Name">TFLShared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBXF3324B4E70E78C07B08680F587DCD213">
+        <Properties>
+          <string name="Name">Config</string>
+          <ProtectedString name="Source">--!strict
+-- El generador sustituye estos valores en cada copia de trabajo.
+return {
+	Title = "Taller de nubes",
+	Mode = "taller",
+	RoundSeconds = 90,
+	BreakSeconds = 6,
+	Revision = "base-01",
+}
+</ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

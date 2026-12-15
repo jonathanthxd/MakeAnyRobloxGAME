@@ -1,0 +1,49 @@
+-- Solo para un lugar local de desarrollo nuevo. Primero crea fuera del árbol.
+local run = game:GetService("RunService")
+assert(run:IsStudio() and not run:IsRunning() and game.PlaceId == 0, "Usa Edit en un lugar local nuevo")
+local roots, attached = {}, {}
+local function install()
+	for _, entry in ipairs(files) do
+		local path, class, source = entry[1], entry[2], entry[3]
+		local host = game:GetService(path[1])
+		local head = 2
+		if path[1] == "StarterPlayer" then
+			host = assert(host:FindFirstChild("StarterPlayerScripts"), "No hay StarterPlayerScripts")
+			head = 3
+		end
+		local key = path[head]
+		assert(not host:FindFirstChild(key), "Colisión en " .. key .. ". No se cambia el lugar.")
+		if not roots[key] then
+			local folder = Instance.new("Folder")
+			folder.Name = key
+			roots[key] = { folder = folder, host = host }
+		end
+		local parent = roots[key].folder
+		for i = head + 1, #path - 1 do
+			local child = parent:FindFirstChild(path[i])
+			if not child then
+				child = Instance.new("Folder")
+				child.Name = path[i]
+				child.Parent = parent
+			end
+			parent = child
+		end
+		local obj = Instance.new(class)
+		obj.Name = path[#path]
+		obj.Source = source
+		obj.Parent = parent
+	end
+	for key, pair in pairs(roots) do
+		assert(not pair.host:FindFirstChild(key), "Conflicto de última hora en " .. key)
+		pair.folder.Parent = pair.host
+		table.insert(attached, key)
+	end
+end
+local ok, message = pcall(install)
+if not ok then
+	for _, pair in pairs(roots) do
+		pair.folder:Destroy()
+	end
+	error(message)
+end
+return { folders = attached, scripts = #files }

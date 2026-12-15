@@ -1,0 +1,220 @@
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Workspace" referent="RBX07D8FDD1D5DD599585552243B18E9B05">
+    <Properties>
+      <string name="Name">Workspace</string>
+    </Properties>
+    <Item class="Part" referent="RBXAF807A25D63052AAB9FB1DFF1F0CE576">
+      <Properties>
+        <string name="Name">Plataforma</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <float name="Transparency">0</float>
+        <Color3uint8 name="Color3uint8">4282872171</Color3uint8>
+        <Vector3 name="size">
+          <X>80</X>
+          <Y>2</Y>
+          <Z>80</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>-1</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXC87D0E8456895BEAA580DFC11D704A3E">
+      <Properties>
+        <string name="Name">Borde</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <float name="Transparency">0</float>
+        <Color3uint8 name="Color3uint8">4291623803</Color3uint8>
+        <Vector3 name="size">
+          <X>81</X>
+          <Y>0.4</Y>
+          <Z>81</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>-1.95</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="SpawnLocation" referent="RBXD6F51782B4A159C4AD172ED079EF1716">
+      <Properties>
+        <string name="Name">Inicio</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <float name="Transparency">0</float>
+        <Color3uint8 name="Color3uint8">4291557504</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.3</Y>
+          <Z>8</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>0.15</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <bool name="Neutral">true</bool>
+        <int name="Duration">0</int>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX78DF38828BAF5F53859AEBE98FC30AC8">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="RBXE1F721E86C765CDC9FF407D40FE66079">
+      <Properties>
+        <string name="Name">TFLShared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX14294044B7F85D6ABE0DDCA376B87A55">
+        <Properties>
+          <string name="Name">Revision</string>
+          <ProtectedString name="Source">--!strict
+-- Cambia "01" por "02" en el disco para comprobar la sincronización con Rojo.
+return "01"
+</ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX7D6D039975025608AAF784A0FD36DC7B">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="RBXD74001EE46FF521E9AD99D389C23880E">
+      <Properties>
+        <string name="Name">TFLServer</string>
+      </Properties>
+      <Item class="Script" referent="RBX95F2933A704C5EFE8C44ECBE97B39AF4">
+        <Properties>
+          <string name="Name">Comprobar</string>
+          <ProtectedString name="Source">--!strict
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+if not RunService:IsStudio() then
+	return
+end
+
+local revision = require(ReplicatedStorage.TFLShared.Revision)
+local marker = Instance.new("Folder")
+marker.Name = "TFL_Studio_" .. revision
+marker.Parent = ReplicatedStorage
+print("[TFL] Servidor listo · " .. revision)
+</ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX6AE7AE80004A5E10B44EEF816E6E6520">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBXFC7102B901E0521B89B0562BB5353A85">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="RBX6877E3BB81D2589EBAA5DC0D220A2787">
+        <Properties>
+          <string name="Name">TFLClient</string>
+        </Properties>
+        <Item class="LocalScript" referent="RBX27BD41F228D950A7BE60E08572A9EBF8">
+          <Properties>
+            <string name="Name">Comprobar</string>
+            <ProtectedString name="Source">--!strict
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+if not RunService:IsStudio() then
+	return
+end
+
+local revision = require(ReplicatedStorage.TFLShared.Revision)
+local marker = ReplicatedStorage:WaitForChild("TFL_Studio_" .. revision, 12)
+if not marker then
+	warn("[TFL] Falta la señal del servidor. Comprueba TFLServer y reinicia la prueba.")
+	return
+end
+
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui", 12)
+if not playerGui then
+	warn("[TFL] PlayerGui no está disponible.")
+	return
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "TFLPrueba"
+gui.ResetOnSpawn = false
+
+local button = Instance.new("TextButton")
+button.Name = "ProbarEntrada"
+button.AnchorPoint = Vector2.new(0.5, 0)
+button.Position = UDim2.new(0.5, 0, 0, 16)
+button.Size = UDim2.new(0.9, 0, 0, 54)
+button.BackgroundColor3 = Color3.fromRGB(26, 50, 49)
+button.BorderSizePixel = 0
+button.Font = Enum.Font.BuilderSansBold
+button.TextColor3 = Color3.fromRGB(205, 251, 129)
+button.TextSize = 16
+button.Text = "TFL " .. revision .. "  ·  Servidor listo  /  Pulsa aquí"
+button.Parent = gui
+
+local bounds = Instance.new("UISizeConstraint")
+bounds.MaxSize = Vector2.new(330, 54)
+bounds.Parent = button
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = button
+
+button.Activated:Connect(function()
+	button.BackgroundColor3 = Color3.fromRGB(205, 251, 129)
+	button.TextColor3 = Color3.fromRGB(26, 50, 49)
+	button.Text = "TFL " .. revision .. "  ·  Entrada detectada"
+	print("[TFL] Entrada local confirmada · " .. revision)
+end)
+
+gui.Parent = playerGui
+print("[TFL] Cliente listo · " .. revision)
+</ProtectedString>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

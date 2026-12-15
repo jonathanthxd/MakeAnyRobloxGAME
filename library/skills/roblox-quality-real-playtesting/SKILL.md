@@ -1,0 +1,28 @@
+---
+name: roblox-quality-real-playtesting
+description: "Use when: When verifying any Roblox gameplay feature, writing tests or setting up a QA loop."
+---
+
+# Real Playtesting
+
+**Source inspiration:** [EL4CTEO/roblox-skills](https://github.com/EL4CTEO/roblox-skills/tree/main/skills/roblox-testing) (MIT; independently adapted for ChatGPT/Codex). Original project may provide further references and tools.
+
+## Apply this skill
+
+Extract deterministic rules into pure ModuleScripts and exercise with automated tests. Use the existing connected Studio MCP's available tools, not imagined calls. Test two or more clients for replication, respawn, late joins, disconnects, malformed remotes, lag and device presets. Capture error logs and before/after state. Keep a checklist of passes and unresolved tests.
+
+## Execution and validation
+
+1. Inspect the user's **existing Roblox Studio project** and available tools before suggesting changes; do not fabricate Explorer contents or tool support. Check Studio MCP availability and preserve any existing connection.
+2. Make a minimal plan: specific ownership, impacted scripts/instances, possible regression, and a reversible implementation path. Reuse existing systems and avoid replacing user work without approval.
+3. Carry out permitted edits in small steps, with server/client separation and explicit resource cleanup. Preserve working behaviors and user-authored style.
+4. Use available Studio MCP tooling to execute, inspect logs, test and screenshot where meaningful; if tools are unavailable, mark checks **not executed** and give concrete steps rather than asserting success.
+5. Test common failure cases including respawn, disconnection, low graphics quality, mobile input, latency, multiplayer state and repeat entry whenever the task touches those areas.
+6. Report files and objects changed, checks actually run, performance evidence, risks and what remains unverified. Never publish, spend Robux, delete places/assets, or alter external settings without explicit user approval.
+
+## Precision rules
+
+- Verify version-sensitive Roblox APIs against current official documentation or runtime; do not substitute guesses for actual API names.
+- Never confuse an instruction skill with an installed runtime, compiler, test runner or automatic Studio operation.
+- For Roblox Studio tasks, prefer proof in a live Play test over code review alone; do not create multiple simultaneous Studio instances on memory-constrained machines without necessity.
+- Keep natural explanations in the user's language. Retain exact Luau identifiers, error text, paths and code syntax.
