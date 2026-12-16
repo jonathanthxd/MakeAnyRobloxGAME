@@ -285,7 +285,7 @@ stateEvent.OnClientEvent:Connect(function(data)
   progressLabel.Text=string.format("%s L%d · %d/18 · %d/8",L("progress"),data.level or 0,data.cards or 0,data.tripCount or 0)
   if data.persistence=="LOADING" then hint.Text=L("loading")
   elseif data.persistence~="PERSISTENT" then hint.Text=L("temporary")
-  elseif data.tutorial=="START" then hint.Text=L("tutorialStart")
+  elseif data.tutorial=="START" or data.tutorial=="EXPLORING" or data.tutorial=="COLLECTED" or data.tutorial=="RETURNED" then hint.Text=L("tutorialStart")
   elseif data.tutorial=="RING" then hint.Text=L("tutorialRing")
   else hint.Text=L("hint") end
   latestCardCount=data.cards or 0

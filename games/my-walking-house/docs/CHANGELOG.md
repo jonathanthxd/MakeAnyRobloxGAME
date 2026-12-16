@@ -37,3 +37,11 @@
 - El lugar se guarda para prueba privada. No se publica al público ni se integran compras.
 
 - GitHub Actions run 49706647806 aprobó la revisión actual ea77197106722056d463fe27b03e7e45dd132f6e tras alinear la prueba estática con Q016 y comprobar BindToClose.
+
+
+## Recuperación de la guía y verificación de escena
+
+- Un perfil que empezó a explorar antes de recoger el aro ya no pierde la guía: el aro reaparece al volver; la tabla aparece tras el aro, y F01 guardada retira ambos.
+- El HUD vuelve a mostrar la pista de inicio para estados heredados de tutorial incompleto.
+- Añadidos tres casos de integración de WorldBuilder; suite completa de Studio: 13/13.
+- En Play, el perfil persistente de prueba mostró el aro al cargar. Se detuvo la sesión y se confirmó que el bloqueo DataStore quedó liberado.

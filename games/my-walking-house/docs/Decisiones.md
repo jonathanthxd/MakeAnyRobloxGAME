@@ -13,3 +13,5 @@
 - **Arte:** geometría procedural original de baja carga para poder iterar. No representa todavía la calidad ni el detalle final de las doce familias visuales.
 - **Lugar actual:** la implementación está en el lugar vacío Mi casa caminante, placeId 71107893008579, universeId 10788477655. El lugar se guarda desde Studio. No se publica al público desde este proceso.
 - **Pruebas registradas:** 10/10 reglas de dominio pasan en UnitTest; se verificó un ciclo DataStore Load/Save/Release/Load con una clave temporal eliminada al terminar. La aceptación integral Q001–Q068 sigue pendiente.
+
+- **Reentrada de guía:** mientras falte F01, estados de tutorial antiguos como EXPLORING, COLLECTED o RETURNED recuperan el aro; RING recupera la tabla. F01 guardada es lo que cierra esta secuencia.

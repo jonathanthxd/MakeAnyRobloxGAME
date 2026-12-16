@@ -18,9 +18,10 @@ Prototipo jugable integrado en la experiencia de Roblox Studio que indicó el pr
 
 - Roblox Studio conectado en modo Edit al lugar de destino; después se ejecutó Play y se guardó la versión de trabajo en el lugar de desarrollo.
 - En Play se vio la primera parada, HUD, interacción de exploración, recolección de un paquete, regreso a casa y colocación de un mueble. Es una prueba de humo; no cubre todos los casos.
-- La suite de dominio en Studio ejecutó 10 casos: 10 pasaron y 0 fallaron. Incluye límites del ciclo, Q013–Q016, idempotencia, reglas de mejora, colocación, recompensas inválidas y nombres.
+- La suite de Studio ejecutó 13 casos: 10 reglas de dominio y 3 integraciones de construcción; 13 pasaron y 0 fallaron. Incluye límites del ciclo, Q013–Q016, idempotencia, reglas de mejora, colocación, recompensas inválidas y nombres.
 - DataStore: lectura persistente del perfil del lugar confirmada. Una prueba aislada con clave temporal comprobó Load, Save, Release y recarga del saldo; la clave de prueba se eliminó.
 - Se añadió cierre seguro con BindToClose. En Play el perfil cargó como persistente; al detener el servidor, el perfil terminó sin token de sesión activo.
+- El perfil de prueba que había salido antes de terminar la guía recuperó el aro en la siguiente ejecución; se confirmó aro visible y sin tabla hasta recogerlo.
 - La consola de juego no mostró errores de scripts en la última ejecución. Los mensajes internos de herramientas/CoreGui no forman parte de la salida del juego.
 - CI de la revisión actual: GitHub Actions run `49706647806`, commit `ea77197106722056d463fe27b03e7e45dd132f6e`; las comprobaciones del repositorio pasaron.
 

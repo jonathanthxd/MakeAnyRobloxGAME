@@ -1,6 +1,6 @@
 criterion,requirement,source,implementation,status,evidence
 A01,R01,§23.3,Proyecto Rojo separado con CI aprobada; lugar destino integrado y guardado,PARTIAL,https://github.com/jonathanthxd/MakeAnyRobloxGAME/actions/runs/49706647806
-A02,R02,§23.3,Guía y lámpara F01 por secuencia; omisión probada; práctica aislada y reentrada pendientes,PARTIAL,Studio Play smoke
+A02,R02,§23.3,Guía aro/tabla/lámpara y recuperación de perfil incompleto; práctica aislada y rescate pendientes,PARTIAL,Studio Play ring recovery; UnitTest 13/13
 A03,R03,§23.3,Casa L0 con patas y jugador a bordo; interiores y ocho tallas no verificados,PARTIAL,Studio Play smoke
 A04,R04,§23.3,Ciclo y retorno ejecutados en Play; veinte ciclos y ventanas de frontera pendientes,PARTIAL,Studio Play smoke
 A05,R05,§23.3,Catálogos de seis destinos y 18 postales; escenas/colosos y recorrido completo pendientes,PARTIAL,Suite de dominio 10/10

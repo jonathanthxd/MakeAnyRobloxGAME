@@ -75,13 +75,16 @@ part(model,"ChimneyRing",Vector3.new(4,0.5,4),CFrame.new(origin+Vector3.new(widt
 local door=part(model,"Door",Vector3.new(5,8,0.8),CFrame.new(origin+Vector3.new(0,4,depth/2+0.7)),wood,Enum.Material.Wood,true,false)
 table.insert(connections,prompt(door,"Explorar","EXPLORE","Brasa",callback))
 local ramp=part(model,"Ramp",Vector3.new(8,0.8,12),CFrame.new(origin+Vector3.new(0,0.7,depth/2+7)),brass,Enum.Material.WoodPlanks)
-if profile.tutorial and profile.tutorial.stage=="START" then
+local tutorialStage=profile.tutorial and profile.tutorial.stage or "START"
+local hasLamp=false
+for _,object in ipairs(profile.house.objects or {}) do if object.item=="F01" then hasLamp=true break end end
+if not hasLamp and tutorialStage=="RING" then
+    local board=part(model,"Guide_Board",Vector3.new(3.2,0.45,2.2),CFrame.new(origin+Vector3.new(4,2.1,depth/2+4)),wood,Enum.Material.WoodPlanks,true,false)
+    table.insert(connections,prompt(board,"Recoger tabla","TUTORIAL_BOARD","Tabla de roble",callback))
+elseif not hasLamp then
     local ring=part(model,"Guide_Ring",Vector3.new(2.2,0.35,2.2),CFrame.new(origin+Vector3.new(-4,2.2,depth/2+4)),brass,Enum.Material.Metal,true,false)
     ring.Shape=Enum.PartType.Cylinder
     table.insert(connections,prompt(ring,"Recoger aro","TUTORIAL_RING","Aro de latón",callback))
-elseif profile.tutorial and profile.tutorial.stage=="RING" then
-    local board=part(model,"Guide_Board",Vector3.new(3.2,0.45,2.2),CFrame.new(origin+Vector3.new(4,2.1,depth/2+4)),wood,Enum.Material.WoodPlanks,true,false)
-    table.insert(connections,prompt(board,"Recoger tabla","TUTORIAL_BOARD","Tabla de roble",callback))
 end
 	local legs={}
 	for i,corner in ipairs({Vector2.new(-1,-1),Vector2.new(1,-1),Vector2.new(-1,1),Vector2.new(1,1)}) do

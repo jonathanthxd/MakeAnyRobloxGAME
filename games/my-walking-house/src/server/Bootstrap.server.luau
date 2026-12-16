@@ -136,11 +136,13 @@ end
 handleTutorialPrompt=function(player,actionId)
 	local profile=profiles[player]
 	if not profile or not profile.tutorial or not rateAllowed(player,"tutorial",0.5) then return end
-	if actionId=="TUTORIAL_RING" and profile.tutorial.stage=="START" then
+	local hasLamp=false
+	for _,object in ipairs(profile.house.objects or {}) do if object.item=="F01" then hasLamp=true break end end
+	if not hasLamp and actionId=="TUTORIAL_RING" and profile.tutorial.stage~="RING" then
 		profile.tutorial.stage="RING"; profile.revision+=1
 		updateHome(player); markDirty(player)
 		message(player,"Aro recogido. Ahora busca la tabla de roble.")
-	elseif actionId=="TUTORIAL_BOARD" and profile.tutorial.stage=="RING" then
+	elseif not hasLamp and actionId=="TUTORIAL_BOARD" and profile.tutorial.stage=="RING" then
 		if placeLamp(player) then
 			updateHome(player); markDirty(player)
 			message(player,"Guía completa. F01 queda en casa y no gastaste botones.")
@@ -163,7 +165,6 @@ startTrip=function(player)
 		cycle=cycleOrdinal,serverId=game.JobId,collected={},count=0,rewards={T=0,R=0,V=0},buttons=0,cardIds={},puzzles={}
 	}
 	trips[player]=newTrip; profile.pendingTrip=newTrip
-	profile.tutorial.stage=profile.tutorial.stage=="START" and "EXPLORING" or profile.tutorial.stage
 	profile.revision+=1; markDirty(player)
 	teleport(player,Vector3.new(0,5,62))
 	message(player,"Sigue las huellas. Recoge paquetes y vuelve por la baliza.")
@@ -219,7 +220,6 @@ local function handleWorldPrompt(player,actionId)
 		if not yields then trip.collected[actionId]=nil; trip.count-=1; return end
 		for key,amount in pairs(yields) do trip.rewards[key]+=amount end
 		profile.pendingTrip=trip; profile.revision+=1
-		if trip.count>=2 and profile.tutorial.stage=="EXPLORING" then profile.tutorial.stage="COLLECTED" end
 		markDirty(player); message(player,"Paquete guardado · "..trip.count.."/8")
 		return
 	end

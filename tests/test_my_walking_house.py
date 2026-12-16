@@ -17,6 +17,7 @@ class MyWalkingHouseStaticTests(unittest.TestCase):
         cls.postcards = cls.config.split("Config.Postcards = {",1)[1].split("\n}",1)[0]
         cls.server = (GAME / "src/server/Bootstrap.server.luau").read_text(encoding="utf-8")
         cls.world = (GAME / "src/server/Services/WorldBuilder.luau").read_text(encoding="utf-8")
+        cls.client = (GAME / "src/client/Bootstrap.client.luau").read_text(encoding="utf-8")
         cls.profile = (GAME / "src/server/Services/ProfileStore.luau").read_text(encoding="utf-8")
 
     def test_exact_catalog_sizes_and_unique_ids(self):
@@ -50,11 +51,19 @@ class MyWalkingHouseStaticTests(unittest.TestCase):
     def test_tutorial_is_ordered_and_skip_is_safe(self):
         self.assertIn("TUTORIAL_RING",self.server)
         self.assertIn("TUTORIAL_BOARD",self.server)
-        self.assertIn('profile.tutorial.stage=="START"',self.server)
         self.assertIn('profile.tutorial.stage=="RING"',self.server)
+        self.assertIn('profile.tutorial.stage~="RING"',self.server)
         self.assertIn('action=="SkipGuide"',self.server)
         self.assertIn("Guide_Ring",self.world)
         self.assertIn("Guide_Board",self.world)
+
+    def test_unfinished_tutorial_recovers_after_exploration(self):
+        self.assertIn('profile.tutorial.stage~="RING"',self.server)
+        self.assertIn("local tutorialStage=",self.world)
+        self.assertIn('if not hasLamp and tutorialStage=="RING" then',self.world)
+        self.assertIn("elseif not hasLamp then",self.world)
+        self.assertIn('data.tutorial=="EXPLORING"',self.client)
+        self.assertNotIn('profile.tutorial.stage=profile.tutorial.stage=="START" and "EXPLORING"',self.server)
 
     def test_walking_house_carries_owner_and_has_upper_floor_access(self):
         self.assertIn("home.model:PivotTo",self.world)
