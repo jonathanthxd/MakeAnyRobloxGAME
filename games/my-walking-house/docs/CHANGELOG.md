@@ -45,3 +45,5 @@
 - El HUD vuelve a mostrar la pista de inicio para estados heredados de tutorial incompleto.
 - Añadidos tres casos de integración de WorldBuilder; suite completa de Studio: 13/13.
 - En Play, el perfil persistente de prueba mostró el aro al cargar. Se detuvo la sesión y se confirmó que el bloqueo DataStore quedó liberado.
+
+- GitHub Actions run 49707664579 aprobó la integración de recuperación de guía, sus tres pruebas de WorldBuilder y el resto del pipeline.

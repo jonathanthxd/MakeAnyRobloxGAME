@@ -23,7 +23,7 @@ Prototipo jugable integrado en la experiencia de Roblox Studio que indicó el pr
 - Se añadió cierre seguro con BindToClose. En Play el perfil cargó como persistente; al detener el servidor, el perfil terminó sin token de sesión activo.
 - El perfil de prueba que había salido antes de terminar la guía recuperó el aro en la siguiente ejecución; se confirmó aro visible y sin tabla hasta recogerlo.
 - La consola de juego no mostró errores de scripts en la última ejecución. Los mensajes internos de herramientas/CoreGui no forman parte de la salida del juego.
-- CI de la revisión actual: GitHub Actions run `49706647806`, commit `ea77197106722056d463fe27b03e7e45dd132f6e`; las comprobaciones del repositorio pasaron.
+- CI de la revisión actual: GitHub Actions run `49707664579`, commit `6a6ca321f2645b104af999240171e47b57b5e1ac`; las comprobaciones del repositorio pasaron.
 
 ## Estado de aceptación
 
