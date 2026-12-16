@@ -1,0 +1,129 @@
+{
+  "title": "My Walking House",
+  "idea": "Una aventura acogedora de exploración y construcción: cada jugador vive en una casa caminante con patas articuladas, viaja en convoy entre seis mundos, resuelve retos de postales, rescata materiales y mejora su hogar mediante progreso gratuito.",
+  "base": "refugio",
+  "features": {
+    "movil": true,
+    "multijugador": true,
+    "persistencia": true,
+    "compras": true
+  },
+  "decisions": [
+    "La especificación maestra My_Walking_House_Especificacion_Maestra_1.0(1).md es la fuente de alcance y criterios.",
+    "La implementación vive en games/my-walking-house en una rama propia; nunca reemplaza el proyecto demostrativo del repositorio.",
+    "La experiencia no se publica ni se gastan Robux durante esta implementación. Los identificadores y precios de pases requieren una revisión comercial autorizada.",
+    "El servidor valida recompensas, secuencias de reto, colocación de muebles, compras de planos y liquidación idempotente.",
+    "Si DataStore no está disponible, el progreso de la sesión queda temporal y el HUD no afirma que se haya guardado.",
+    "La compatibilidad móvil y la aceptación de rendimiento requieren prueba real en dispositivos; una exportación Rojo o una prueba estática no las sustituye."
+  ],
+  "requirements": [
+    {
+      "id": "R01",
+      "source": "Especificación maestra §23.3",
+      "request": "Fuente reproducible",
+      "acceptance": "Generar el proyecto aislado de My Walking House con Rojo desde el código versionado; el modelo generado conserva módulos, scripts y nombres de ruta."
+    },
+    {
+      "id": "R02",
+      "source": "Especificación maestra §23.3",
+      "request": "Entrada y guía",
+      "acceptance": "Un jugador nuevo entiende controles, recoge las dos piezas guiadas, recibe F01 una sola vez y puede omitir sin bloquear la sesión."
+    },
+    {
+      "id": "R03",
+      "source": "Especificación maestra §23.3",
+      "request": "Casa caminante",
+      "acceptance": "Las ocho tallas y cinco pisos tienen entrada transitable, patas articuladas y movimiento estable; mobiliario y avatar no caen ni quedan atrapados."
+    },
+    {
+      "id": "R04",
+      "source": "Especificación maestra §23.3",
+      "request": "Convoy y retorno",
+      "acceptance": "Los seis destinos y 18 variantes usan el ciclo de 240 s; permite salida en ventana válida, retorno manual con bono, rescate y reingreso seguro."
+    },
+    {
+      "id": "R05",
+      "source": "Especificación maestra §23.3",
+      "request": "Mundos y colección",
+      "acceptance": "Los seis colosos y sus entornos, los 18 retos y postales, pistas, historias y objetos de recompensa existen y son alcanzables."
+    },
+    {
+      "id": "R06",
+      "source": "Especificación maestra §23.3",
+      "request": "Constructor",
+      "acceptance": "Los 60 planos tienen colocación por cuadrícula, pisos válidos, límites de objetos, colisiones de ocupación, guardado y recuperación."
+    },
+    {
+      "id": "R07",
+      "source": "Especificación maestra §23.3",
+      "request": "Progresión gratuita",
+      "acceptance": "Un jugador puede ganar materiales, 18 postales, ocho ampliaciones, todos los planos y el final sin pagar dinero real."
+    },
+    {
+      "id": "R08",
+      "source": "Especificación maestra §23.3",
+      "request": "Grupo y visitas",
+      "acceptance": "Hasta cuatro jugadores viajan y conviven; cada casa conserva propiedad, privacidad, visitas y estado individual al salir o reconectar."
+    },
+    {
+      "id": "R09",
+      "source": "Especificación maestra §23.3",
+      "request": "Pases opcionales",
+      "acceptance": "Seis pases opcionales tienen precio regional vigente, recibo idempotente y cosméticos no necesarios para progresar; sin venta no aprobada."
+    },
+    {
+      "id": "R10",
+      "source": "Especificación maestra §23.3",
+      "request": "Persistencia segura",
+      "acceptance": "Perfiles usan claves por UserId, control de sesión, recuperación de viajes y respaldo temporal; un fallo nunca sustituye datos válidos."
+    },
+    {
+      "id": "R11",
+      "source": "Especificación maestra §23.3",
+      "request": "Interfaz y accesibilidad",
+      "acceptance": "Las 30 vistas definidas en la especificación funcionan en español e inglés, teclado y tacto, con texto legible y movimiento reducible."
+    },
+    {
+      "id": "R12",
+      "source": "Especificación maestra §23.3",
+      "request": "Dirección visual",
+      "acceptance": "Las 12 familias visuales definidas tienen arte final consistente, original, contrastado y legible en cada destino y en la casa."
+    },
+    {
+      "id": "R13",
+      "source": "Especificación maestra §23.3",
+      "request": "Rendimiento",
+      "acceptance": "La ruta completa conserva los límites de memoria, carga, FPS, tamaño de pantalla y calidad visual acordados en dispositivos objetivo reales."
+    },
+    {
+      "id": "R14",
+      "source": "Especificación maestra §23.3",
+      "request": "Matriz Q001–Q068",
+      "acceptance": "Los 68 escenarios exactos pasan en Studio con evidencia verificable, incluyendo reingreso, fallos, valores de economía y cuatro jugadores."
+    },
+    {
+      "id": "R15",
+      "source": "Especificación maestra §23.3",
+      "request": "Prueba con participantes",
+      "acceptance": "Cinco participantes nuevos completan tareas sin asistencia indebida; dos prueban en móvil y los hallazgos se corrigen."
+    },
+    {
+      "id": "R16",
+      "source": "Especificación maestra §23.3",
+      "request": "Publicación responsable",
+      "acceptance": "Privacidad, edad, accesibilidad, monetización, atribución, moderación y permisos están revisados antes de cualquier lanzamiento."
+    },
+    {
+      "id": "R17",
+      "source": "Especificación maestra §23.3",
+      "request": "Reversión",
+      "acceptance": "Una versión guardada y un procedimiento verificable permiten volver a la última versión estable sin perder perfiles."
+    },
+    {
+      "id": "R18",
+      "source": "Especificación maestra §23.3",
+      "request": "Informe final fiel",
+      "acceptance": "El informe cita versión, pruebas, evidencia, límites y defectos abiertos; solo declara listo lo que se observó y verificó."
+    }
+  ]
+}

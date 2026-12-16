@@ -2,7 +2,7 @@ name: Verificar MakeAnyRobloxGAME
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'tests/**', 'tools/**', 'mcp/**', 'library/modules/**', 'default.project.json', '.github/workflows/check.yml']
+    paths: ['src/**', 'tests/**', 'tools/**', 'mcp/**', 'library/modules/**', 'games/**', 'default.project.json', '.github/workflows/check.yml']
   pull_request:
   workflow_dispatch:
 
@@ -36,12 +36,17 @@ jobs:
       - name: Compilar Luau y ejecutar las pruebas de dominio
         run: |
           set -euo pipefail
-          find src mcp library/modules tests build -type f -name '*.luau' -print0 | xargs -0 -n 1 luau-compile --binary > /dev/null
+          find src mcp library/modules tests build games/my-walking-house/src -type f -name '*.luau' -print0 | xargs -0 -n 1 luau-compile --binary > /dev/null
           luau tests/rules.luau
       - name: Construir con Rojo y comprobar los seis scripts
         run: |
           rojo build default.project.json -o build/rojo.rbxlx
           python3 tests/check_rojo.py build/rojo.rbxlx
+      - name: Construir My Walking House con Rojo y verificar su jerarquía
+        run: |
+          set -euo pipefail
+          rojo build games/my-walking-house/default.project.json -o build/my-walking-house.rbxlx
+          python3 tests/check_mwh_rojo.py build/my-walking-house.rbxlx
       - name: Probar el juego contra objetos de prueba sin Studio
         run: |
           sudo apt-get update -qq

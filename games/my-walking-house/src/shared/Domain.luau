@@ -83,8 +83,9 @@ function Domain.settleTrip(profile,trip,manual)
 		local amount=rewards[key] or 0
 		if not validAmount(amount) then return false,"INVALID_REWARD" end
 	end
-	local buttons=trip.buttons or 0
-	if not validAmount(buttons) or buttons>8 then return false,"INVALID_BUTTONS" end
+	local count=trip.count or 0
+	if not validAmount(count) or count>8 then return false,"INVALID_COUNT" end
+	local buttons=math.min(count+4,12)
 	for _,key in ipairs({"T","R","V"}) do profile.wallet[key]=(profile.wallet[key] or 0)+rewards[key] end
 	if manual then buttons+=Config.Cycle.returnBonus end
 	profile.wallet.B=(profile.wallet.B or 0)+buttons

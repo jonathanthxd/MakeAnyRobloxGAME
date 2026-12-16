@@ -32,19 +32,30 @@ function WorldBuilder.BuildHome(player,slot,profile,callback)
 	local clay=color("B84F39"); local brass=color("D6A856"); local teal=color("42777C")
 	local center=part(model,"HouseBody",Vector3.new(width,1,depth),CFrame.new(origin),wood,Enum.Material.WoodPlanks)
 	model.PrimaryPart=center
-	part(model,"FrontWallLeft",Vector3.new(width*0.35,10,1),CFrame.new(origin+Vector3.new(-width*0.325,5,depth/2)),cream,Enum.Material.WoodPlanks)
-	part(model,"FrontWallRight",Vector3.new(width*0.35,10,1),CFrame.new(origin+Vector3.new(width*0.325,5,depth/2)),cream,Enum.Material.WoodPlanks)
-	part(model,"BackWall",Vector3.new(width,10,1),CFrame.new(origin+Vector3.new(0,5,-depth/2)),cream,Enum.Material.WoodPlanks)
-	part(model,"LeftWall",Vector3.new(1,10,depth),CFrame.new(origin+Vector3.new(-width/2,5,0)),cream,Enum.Material.WoodPlanks)
-	part(model,"RightWall",Vector3.new(1,10,depth),CFrame.new(origin+Vector3.new(width/2,5,0)),cream,Enum.Material.WoodPlanks)
-	part(model,"Roof",Vector3.new(width+3,1.2,depth+3),CFrame.new(origin+Vector3.new(0,10.6,0)),clay,Enum.Material.Slate)
-	local window=part(model,"WindowLight",Vector3.new(width*0.18,4,0.35),CFrame.new(origin+Vector3.new(0,5,depth/2+0.58)),color("E8AE57"),Enum.Material.Neon,true,false,0.16)
-	local light=Instance.new("PointLight"); light.Color=color("E8AE57"); light.Brightness=1.3; light.Range=16; light.Parent=window
-	part(model,"Chimney",Vector3.new(3,5,3),CFrame.new(origin+Vector3.new(width*0.28,13,0)),wood,Enum.Material.Wood)
-	part(model,"ChimneyRing",Vector3.new(4,0.5,4),CFrame.new(origin+Vector3.new(width*0.28,15.7,0)),brass,Enum.Material.Metal)
-	local door=part(model,"Door",Vector3.new(5,8,0.8),CFrame.new(origin+Vector3.new(0,4,depth/2+0.7)),wood,Enum.Material.Wood)
-	local connections={prompt(door,"Explorar","EXPLORE","Brasa",callback)}
-	local ramp=part(model,"Ramp",Vector3.new(8,0.8,12),CFrame.new(origin+Vector3.new(0,0.7,depth/2+7)),brass,Enum.Material.WoodPlanks)
+	part(model,"DoorFrameTop",Vector3.new(6.4,1.5,1),CFrame.new(origin+Vector3.new(0,8.85,depth/2)),brass,Enum.Material.Wood)
+local firstWindow
+local connections={}
+for floor=1,level.floors do
+    local baseY=(floor-1)*10
+    if floor>1 then part(model,"Floor"..floor,Vector3.new(width,1,depth),CFrame.new(origin+Vector3.new(0,baseY,0)),wood,Enum.Material.WoodPlanks) end
+    local wallHeight=9.5
+    local wallCenter=baseY+5
+    part(model,"FrontWallLeft"..floor,Vector3.new(width*0.34,wallHeight,1),CFrame.new(origin+Vector3.new(-width*0.33,wallCenter,depth/2)),cream,Enum.Material.WoodPlanks)
+    part(model,"FrontWallRight"..floor,Vector3.new(width*0.34,wallHeight,1),CFrame.new(origin+Vector3.new(width*0.33,wallCenter,depth/2)),cream,Enum.Material.WoodPlanks)
+    part(model,"BackWall"..floor,Vector3.new(width,wallHeight,1),CFrame.new(origin+Vector3.new(0,wallCenter,-depth/2)),cream,Enum.Material.WoodPlanks)
+    part(model,"LeftWall"..floor,Vector3.new(1,wallHeight,depth),CFrame.new(origin+Vector3.new(-width/2,wallCenter,0)),cream,Enum.Material.WoodPlanks)
+    part(model,"RightWall"..floor,Vector3.new(1,wallHeight,depth),CFrame.new(origin+Vector3.new(width/2,wallCenter,0)),cream,Enum.Material.WoodPlanks)
+    local window=part(model,"WindowLight"..floor,Vector3.new(width*0.18,3.4,0.3),CFrame.new(origin+Vector3.new(0,wallCenter,depth/2+0.58)),color("E8AE57"),Enum.Material.Neon,true,false,0.16)
+    if floor==1 then firstWindow=window end
+    local light=Instance.new("PointLight"); light.Color=color("E8AE57"); light.Brightness=0.9; light.Range=12; light.Parent=window
+end
+local roofY=level.floors*10+0.6
+part(model,"Roof",Vector3.new(width+3,1.2,depth+3),CFrame.new(origin+Vector3.new(0,roofY,0)),clay,Enum.Material.Slate,true,false)
+part(model,"Chimney",Vector3.new(3,5,3),CFrame.new(origin+Vector3.new(width*0.28,roofY+3,0)),wood,Enum.Material.Wood)
+part(model,"ChimneyRing",Vector3.new(4,0.5,4),CFrame.new(origin+Vector3.new(width*0.28,roofY+5.7,0)),brass,Enum.Material.Metal)
+local door=part(model,"Door",Vector3.new(5,8,0.8),CFrame.new(origin+Vector3.new(0,4,depth/2+0.7)),wood,Enum.Material.Wood,true,false)
+table.insert(connections,prompt(door,"Explorar","EXPLORE","Brasa",callback))
+local ramp=part(model,"Ramp",Vector3.new(8,0.8,12),CFrame.new(origin+Vector3.new(0,0.7,depth/2+7)),brass,Enum.Material.WoodPlanks)
 	local legs={}
 	for i,corner in ipairs({Vector2.new(-1,-1),Vector2.new(1,-1),Vector2.new(-1,1),Vector2.new(1,1)}) do
 		local lx=corner.X*(width/2-2); local lz=corner.Y*(depth/2-2)
@@ -52,13 +63,7 @@ function WorldBuilder.BuildHome(player,slot,profile,callback)
 		local foot=part(model,"Foot"..i,Vector3.new(3.2,1.1,4),CFrame.new(origin+Vector3.new(lx,-5.2,lz+1)),wood,Enum.Material.Wood)
 		legs[i]={upper=upper,foot=foot,x=lx,z=lz,phase=(i%2)*math.pi}
 	end
-	for f=2,level.floors do
-		local fy=(f-1)*10
-		part(model,"Floor"..f,Vector3.new(width,1,depth),CFrame.new(origin+Vector3.new(0,fy,0)),wood,Enum.Material.WoodPlanks)
-		part(model,"Story"..f,Vector3.new(width*0.7,1,depth*0.7),CFrame.new(origin+Vector3.new(0,fy+5,0)),cream,Enum.Material.WoodPlanks)
-		part(model,"Window"..f,Vector3.new(width*0.24,3,0.3),CFrame.new(origin+Vector3.new(0,fy+5,depth/2+0.65)),color("E8AE57"),Enum.Material.Neon,true,false,0.18)
-	end
-	if level.floors>=2 then part(model,"ServiceLift",Vector3.new(3,level.floors*10,3),CFrame.new(origin+Vector3.new(width/2-3,level.floors*5,0)),brass,Enum.Material.Metal) end
+	if level.floors>=2 then part(model,"ServiceLift",Vector3.new(3,level.floors*10,3),CFrame.new(origin+Vector3.new(width/2-3,(level.floors-1)*5,0)),brass,Enum.Material.Metal) end
 	if level.floors>=3 then
 		part(model,"GardenDeck",Vector3.new(width*0.72,0.6,depth*0.48),CFrame.new(origin+Vector3.new(0,level.floors*10+1,0)),teal,Enum.Material.Grass)
 		for i=1,6 do part(model,"Planter"..i,Vector3.new(3,1.4,3),CFrame.new(origin+Vector3.new(-width*0.3+(i-1)*(width*0.12),level.floors*10+2,0)),wood,Enum.Material.Wood) end
@@ -72,7 +77,7 @@ function WorldBuilder.BuildHome(player,slot,profile,callback)
 	local wingL=part(model,"PipaWingL",Vector3.new(0.2,1.2,2),pipa.CFrame*CFrame.new(-0.8,0,0),color("E8AE57"),Enum.Material.Fabric,true,false,0.12)
 	local wingR=part(model,"PipaWingR",Vector3.new(0.2,1.2,2),pipa.CFrame*CFrame.new(0.8,0,0),color("E8AE57"),Enum.Material.Fabric,true,false,0.12)
 	model.Parent=workspace:WaitForChild("MWH_Live"):WaitForChild("Homes")
-	return {model=model,origin=origin,legs=legs,baseCFrame=CFrame.new(origin),window=window,ramp=ramp,door=door,connections=connections,pipa=pipa,wings={wingL,wingR},width=width,depth=depth}
+	return {model=model,origin=origin,legs=legs,baseCFrame=CFrame.new(origin),window=firstWindow,ramp=ramp,door=door,connections=connections,pipa=pipa,wings={wingL,wingR},width=width,depth=depth}
 end
 
 function WorldBuilder.BuildWorld(worldId,routeIndex,callback)

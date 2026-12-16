@@ -9,6 +9,8 @@ local Config=require(shared:WaitForChild("Config"))
 local Domain=require(shared:WaitForChild("Domain"))
 local WorldBuilder=require(script.Parent:WaitForChild("Services"):WaitForChild("WorldBuilder"))
 local ProfileStore=require(script.Parent:WaitForChild("Services"):WaitForChild("ProfileStore"))
+local BuildService=require(script.Parent:WaitForChild("Services"):WaitForChild("BuildService"))
+local EconomyService=require(script.Parent:WaitForChild("Services"):WaitForChild("EconomyService"))
 
 local live=Workspace:FindFirstChild("MWH_Live") or Instance.new("Folder")
 live.Name="MWH_Live"; live.Parent=Workspace
@@ -26,7 +28,7 @@ stateEvent.Name="State"; stateEvent.Parent=remotes
 local profiles,tokens,persistence,homes,slots,trips,rate={},{},{},{},{},{},{}
 local saving,dirty,lastLeaseRenewal={},{},{}
 local worldInstance,activeWorldId=nil,nil
-local cycleOrdinal=-1
+local cycleOrdinal=0
 local epoch=Workspace:GetServerTimeNow()
 local currentPhase="DOCK"
 
@@ -114,6 +116,7 @@ local function updateHome(player)
 		if actor==player and actionId=="EXPLORE" then startTrip(actor) end
 	end)
 	restoreLampVisual(player)
+	BuildService.RenderHome(profiles[player],homes[player])
 end
 
 startTrip=function(player)
@@ -128,7 +131,7 @@ startTrip=function(player)
 	if not rateAllowed(player,"explore",0.6) then return end
 	local newTrip={
 		id=HttpService:GenerateGUID(false),active=true,world=activeWorldId or "W01",
-		cycle=cycleOrdinal,collected={},count=0,rewards={T=0,R=0,V=0},buttons=0,cardIds={},puzzles={}
+		cycle=cycleOrdinal,serverId=game.JobId,collected={},count=0,rewards={T=0,R=0,V=0},buttons=0,cardIds={},puzzles={}
 	}
 	trips[player]=newTrip; profile.pendingTrip=newTrip
 	profile.tutorial.stage=profile.tutorial.stage=="START" and "EXPLORING" or profile.tutorial.stage
@@ -180,10 +183,12 @@ local function handleWorldPrompt(player,actionId)
 		if not rateAllowed(player,"collect",0.22) then return end
 		trip.collected[actionId]=true; trip.count+=1
 		local index=tonumber(node)
-		local key=({[1]="T",[2]="R",[3]="V"})[((index-1)%3)+1]
-		local amount=key=="T" and 4 or key=="R" and 3 or 2
-		trip.rewards[key]+=amount
-		if trip.count>=6 then trip.buttons+=1 end
+		local yields=({
+			[1]={T=5},[2]={T=5},[3]={R=3},[4]={R=4},
+			[5]={V=2},[6]={V=2},[7]={T=3},[8]={R=3,V=4}
+		})[index]
+		if not yields then trip.collected[actionId]=nil; trip.count-=1; return end
+		for key,amount in pairs(yields) do trip.rewards[key]+=amount end
 		profile.pendingTrip=trip; profile.revision+=1
 		if trip.count>=2 and profile.tutorial.stage=="EXPLORING" then profile.tutorial.stage="COLLECTED" end
 		markDirty(player); message(player,"Paquete guardado · "..trip.count.."/8")
@@ -195,17 +200,51 @@ local function handleWorldPrompt(player,actionId)
 		local number=tonumber(string.sub(cardId,2))
 		local card=Config.Postcards[number]
 		if not card or card.world~=trip.world then message(player,"Esta postal pertenece a otra parada."); return end
-		local root=rootPart(player)
 		local stationPos=card.station=="B" and Vector3.new(-24,3.8,118) or card.station=="C" and Vector3.new(0,3.8,150) or Vector3.new(24,3.8,184)
-		if not root or (root.Position-stationPos).Magnitude>16 then return end
+		local root=rootPart(player)
+		if not root or (root.Position-stationPos).Magnitude>18 then return end
 		if Domain.hasCard(profile,cardId) or table.find(trip.cardIds,cardId) then message(player,"Ya tienes esta postal."); return end
 		if #trip.cardIds>=3 then message(player,"Ya recuperaste las tres postales de esta parada."); return end
-		table.insert(trip.cardIds,cardId); profile.pendingTrip=trip; profile.revision+=1
-		markDirty(player); message(player,"Postal recuperada · "..(Domain.cardCount(profile)+#trip.cardIds).."/18")
+		trip.puzzles[cardId]=trip.puzzles[cardId] or {steps={}}
+		stateEvent:FireClient(player,{kind="PuzzleStart",cardId=cardId,title=card.title,clue=card.clue,progress=#trip.puzzles[cardId].steps})
+		return
 	end
 end
 
 local function onPrompt(player,actionId) handleWorldPrompt(player,actionId) end
+local function handlePuzzleInput(player,payload)
+	local profile=profiles[player]; local trip=trips[player]
+	local cardId=payload.cardId; local symbol=payload.symbol
+	if not profile or not trip or not trip.active or type(cardId)~="string" or type(symbol)~="number" or symbol%1~=0 or symbol<0 or symbol>3 then return end
+	if not rateAllowed(player,"puzzle",0.2) then return end
+	local phase=Domain.phaseAt(Workspace:GetServerTimeNow()-epoch)
+	if phase~="EXPLORE" and phase~="RECALL" then return end
+	local number=tonumber(string.sub(cardId,2)); local card=number and Config.Postcards[number]
+	local puzzle=trip.puzzles and trip.puzzles[cardId]
+	if not card or card.world~=trip.world or not puzzle or Domain.hasCard(profile,cardId) or table.find(trip.cardIds,cardId) then return end
+	local stationPos=card.station=="B" and Vector3.new(-24,3.8,118) or card.station=="C" and Vector3.new(0,3.8,150) or Vector3.new(24,3.8,184)
+	local root=rootPart(player)
+	if not root or (root.Position-stationPos).Magnitude>18 then return end
+	local sequence=card.sequence
+	if type(sequence)~="table" or #sequence~=3 then message(player,"Reto no disponible."); return end
+	local steps=puzzle.steps or {}; local expected=sequence[#steps+1]
+	if symbol~=expected then
+		puzzle.steps={}; trip.puzzles[cardId]=puzzle
+		stateEvent:FireClient(player,{kind="PuzzleFeedback",cardId=cardId,progress=0,reset=true})
+		message(player,"La secuencia no encaja. Prueba otra vez sin perder nada.")
+		return
+	end
+	table.insert(steps,symbol); puzzle.steps=steps; trip.puzzles[cardId]=puzzle
+	if #steps>=#sequence then
+		table.insert(trip.cardIds,cardId)
+		profile.pendingTrip=trip; profile.revision+=1; markDirty(player)
+		stateEvent:FireClient(player,{kind="PuzzleFeedback",cardId=cardId,progress=3,complete=true,story=card.story,plan=card.plan})
+		message(player,"Postal recuperada · "..(Domain.cardCount(profile)+#trip.cardIds).."/18")
+	else
+		stateEvent:FireClient(player,{kind="PuzzleFeedback",cardId=cardId,progress=#steps,complete=false})
+	end
+end
+
 local function snapshot(player,now)
 	local profile=profiles[player]; if not profile then return nil end
 	local elapsed=now-epoch
@@ -216,10 +255,10 @@ local function snapshot(player,now)
 		or phase=="SEAL" and Config.Cycle.sealEnd or Config.Cycle.walkEnd
 	local world=activeWorldId or "W01"
 	return {kind="Snapshot",phase=phase,seconds=math.max(0,math.ceil(boundary-offset)),world=world,
-		worldName=Config.Worlds[world].name,wallet=profile.wallet,level=profile.house.level,
+		worldName=Config.Worlds[world].name,worldEnglish=Config.Worlds[world].en,wallet=table.clone(profile.wallet),level=profile.house.level,
 		cards=Domain.cardCount(profile),cardBits=profile.story.cardBits,tripCount=trips[player] and trips[player].count or 0,
-		tripOpen=trips[player]~=nil,planCount=#profile.plans,persistence=persistence[player] or "LOADING",
-		tutorial=profile.tutorial.stage}
+		tripOpen=trips[player]~=nil,planCount=#profile.plans,plans=table.clone(profile.plans),objectCount=#profile.house.objects,
+		persistence=persistence[player] or "LOADING",tutorial=profile.tutorial.stage}
 end
 local function push(player)
 	local data=snapshot(player,Workspace:GetServerTimeNow())
@@ -234,7 +273,8 @@ request.OnServerEvent:Connect(function(player,payload)
 		message(player,"Tu casa sigue abierta en otra sesión o no pudimos leerla con seguridad."); return
 	end
 	local action=payload.action
-	if action=="Explore" then
+	if action=="PuzzleInput" then handlePuzzleInput(player,payload)
+	elseif action=="Explore" then
 		local root=rootPart(player); local home=homes[player]
 		if root and home and (root.Position-home.origin).Magnitude<=32 then startTrip(player) end
 	elseif action=="Return" then
@@ -249,6 +289,38 @@ request.OnServerEvent:Connect(function(player,payload)
 			message(player,text); return
 		end
 		updateHome(player); markDirty(player); message(player,"Casa ampliada · "..detail.name)
+	elseif action=="License" then
+		if not rateAllowed(player,"license",0.25) then return end
+		local ok,detail=EconomyService.License(profile,payload.itemId)
+		if ok then markDirty(player); message(player,"Plano desbloqueado · "..tostring(payload.itemId))
+		else
+			local texts={NEED_BUTTONS="Te faltan botones.",POSTCARD_REQUIRED="Consigue la postal indicada.",ALREADY_OWNED="Ya tienes ese plano.",NOT_FOR_SALE="Este plano no se compra."}
+			message(player,texts[detail] or "No se pudo desbloquear el plano.")
+		end
+	elseif action=="Place" then
+		if not rateAllowed(player,"place",0.35) then return end
+		local ok,detail=BuildService.Place(player,profile,homes[player],payload)
+		if ok then markDirty(player); message(player,"Mueble colocado en tu casa.")
+		else
+			local texts={NO_PLAN="Desbloquea primero ese plano.",HOUSE_FULL="La casa está llena.",CELL_OCCUPIED="Ese espacio ya está ocupado.",
+				OUTSIDE_FOOTPRINT="Ese espacio queda fuera de la casa.",LOCKED_FLOOR="Ese piso todavía no existe.",KEEP_DOOR_CLEAR="Deja libre la entrada.",TOO_FAR="Acércate a tu casa."}
+			message(player,texts[detail] or "No se pudo colocar el mueble.")
+		end
+	elseif action=="Store" then
+		if not rateAllowed(player,"store",0.35) then return end
+		local ok,detail=BuildService.Store(player,profile,homes[player],payload.objectId)
+		if ok then markDirty(player); message(player,"Mueble guardado en tus planos.")
+		else message(player,detail=="TOO_FAR" and "Acércate a tu casa." or "No se pudo guardar ese mueble.") end
+	elseif action=="Convert" then
+		if not rateAllowed(player,"convert",0.35) then return end
+		local ok,detail=EconomyService.Convert(profile,payload.from,payload.to,payload.lots)
+		if ok then markDirty(player); message(player,"Canje completado.")
+		else message(player,detail=="NEED_ITEMS" and "No tienes materiales suficientes." or "Ese canje no está disponible.") end
+	elseif action=="Maintenance" then
+		if not rateAllowed(player,"maintenance",1) then return end
+		local ok,detail=EconomyService.Maintenance(profile,payload.method)
+		if ok then markDirty(player); message(player,"Mantenimiento pagado.")
+		else message(player,detail=="NEED_ITEMS" and "Te faltan recursos para el mantenimiento." or "El mantenimiento se solicita en la mansión.") end
 	elseif action=="PlaceLamp" then
 		if not rateAllowed(player,"place",0.6) then return end
 		if placeLamp(player) then markDirty(player); message(player,"Tu lámpara de regreso ya está en casa.")
@@ -277,7 +349,7 @@ local function loadPlayer(player)
 	updateHome(player)
 	if profile.pendingTrip and profile.pendingTrip.id then
 		local restored=profile.pendingTrip
-		if restored.cycle==cycleOrdinal then trips[player]=restored
+		if restored.serverId==game.JobId and restored.cycle==cycleOrdinal then trips[player]=restored
 		else
 			Domain.settleTrip(profile,restored,false); profile.pendingTrip=nil; markDirty(player)
 		end

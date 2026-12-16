@@ -1,0 +1,49 @@
+"""Comprobaciones estáticas de alcance y datos de My Walking House."""
+import csv
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = ROOT / "games" / "my-walking-house"
+
+class MyWalkingHouseStaticTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = (GAME / "src/shared/Config.luau").read_text(encoding="utf-8")
+        cls.spec = json.loads((GAME / "game.json").read_text(encoding="utf-8"))
+        cls.furniture = cls.config.split("Config.Furniture = {",1)[1].split("\n}",1)[0]
+        cls.postcards = cls.config.split("Config.Postcards = {",1)[1].split("\n}",1)[0]
+
+    def test_exact_catalog_sizes_and_unique_ids(self):
+        furniture = re.findall(r'\{id="(F\d{2})"', self.furniture)
+        cards = re.findall(r'\{id="(P\d{2})"', self.postcards)
+        self.assertEqual(furniture, [f"F{i:02d}" for i in range(1,61)])
+        self.assertEqual(cards, [f"P{i:02d}" for i in range(1,19)])
+
+    def test_every_postcard_has_a_three_step_accessible_sequence(self):
+        sequences = re.findall(r'sequence=\{([0-3]),([0-3]),([0-3])\}', self.postcards)
+        self.assertEqual(len(sequences),18)
+        self.assertTrue(all(len(sequence)==3 for sequence in sequences))
+
+    def test_all_levels_and_route_variants_are_declared(self):
+        levels = self.config.split("Config.Levels = {",1)[1].split("\n}",1)[0]
+        routes = self.config.split("Config.Routes = {",1)[1].split("\n}",1)[0]
+        self.assertEqual(len(re.findall(r'^\s*\[\d\]=\{id="L\d"',levels,re.M)),8)
+        self.assertEqual(len(re.findall(r'^\s*\[\d\]=\{',routes,re.M)),3)
+        self.assertIn("length = 240",self.config)
+
+    def test_all_spec_requirements_are_traceable_and_features_explicit(self):
+        self.assertEqual([r["id"] for r in self.spec["requirements"]],[f"R{i:02d}" for i in range(1,19)])
+        self.assertEqual(set(self.spec["features"]),{"movil","multijugador","persistencia","compras"})
+        self.assertTrue(all(type(v) is bool for v in self.spec["features"].values()))
+
+    def test_q_matrix_has_exactly_68_pending_scenarios(self):
+        with (GAME / "tests/cases.csv").open(encoding="utf-8",newline="") as stream:
+            rows=list(csv.DictReader(stream))
+        self.assertEqual([row["id"] for row in rows],[f"Q{i:03d}" for i in range(1,69)])
+        self.assertTrue(all(row["status"]=="PENDING" for row in rows))
+
+if __name__ == "__main__":
+    unittest.main()
