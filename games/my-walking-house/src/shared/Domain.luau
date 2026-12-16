@@ -85,9 +85,24 @@ function Domain.settleTrip(profile,trip,manual)
 	end
 	local count=trip.count or 0
 	if not validAmount(count) or count>8 then return false,"INVALID_COUNT" end
-	local buttons=math.min(count+4,12)
+	local hasNewCard=false
+	for _,cardId in ipairs(trip.cardIds or {}) do
+		local number=type(cardId)=="string" and string.match(cardId,"^P%d%d$") and tonumber(string.sub(cardId,2))
+		if number and number>=1 and number<=18 and not Domain.hasCard(profile,cardId) then hasNewCard=true; break end
+	end
+	if not hasNewCard and trip.cardId then
+		local cardId=trip.cardId
+		local number=type(cardId)=="string" and string.match(cardId,"^P%d%d$") and tonumber(string.sub(cardId,2))
+		hasNewCard=number~=nil and number>=1 and number<=18 and not Domain.hasCard(profile,cardId)
+	end
+	local buttons=0
+	if count>0 then
+		buttons=math.min(count+4,12)
+		if manual then buttons+=Config.Cycle.returnBonus end
+	elseif manual and hasNewCard then
+		buttons=Config.Cycle.returnBonus
+	end
 	for _,key in ipairs({"T","R","V"}) do profile.wallet[key]=(profile.wallet[key] or 0)+rewards[key] end
-	if manual then buttons+=Config.Cycle.returnBonus end
 	profile.wallet.B=(profile.wallet.B or 0)+buttons
 	profile.records.earnedButtons+=buttons
 	local awarded={}

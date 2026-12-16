@@ -77,10 +77,9 @@
     }
   ],
   "blockers": [
-    "No hay una sesión Roblox Studio disponible en este entorno: el conector MCP no aparece y la consulta de interfaz CUA terminó antes de abrir una sesión. No se escribió ni guardó ningún lugar de Roblox.",
-    "Los permisos de DataStore y la reentrada deben verificarse en un lugar de prueba sin datos reales.",
-    "Los seis Game Passes aún no tienen IDs ni precios regionales confirmados; no hay compras implementadas ni autorizadas.",
-    "Faltan dispositivos móviles reales y cinco participantes nuevos; la prueba estática no acredita sus criterios."
+    "Los seis Game Pass todavía no tienen IDs ni recibos verificados; las compras permanecen ocultas y sin cobros.",
+    "Faltan pruebas completas Q001–Q068, veinte ciclos, cuatro clientes, dispositivos reales y cinco participantes nuevos.",
+    "Arte final, retos de colosos, paneles de accesibilidad, telemetría, publicación y ensayo de reversión siguen incompletos."
   ],
-  "next": "Restablecer una sesión MCP de Roblox Studio en un lugar de desarrollo aislado llamado Mi casa caminante; sincronizar la rama, revisar el árbol y guardar la copia, ejecutar Q001–Q068 en Play, capturar evidencia, corregir fallos, verificar DataStore y rendimiento en móvil, reunir cinco participantes y actualizar el gate con resultados reales. La CI del commit e920b6f ya está aprobada."
+  "next": "Dejar al propietario probar el lugar privado guardado 71107893008579; recoger sus observaciones y corregirlas. Continuar Q001–Q068 en Studio, completar sistemas y arte pendientes, medir dispositivos reales y actualizar A01–A18 solo con evidencia reproducible."
 }

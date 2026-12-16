@@ -24,3 +24,14 @@
 - Durante WALK, la escena se traslada de forma gradual hasta 96 studs y se reconstruye al llegar a la siguiente parada.
 - GitHub Actions run 49694573221, commit e920b6fd16ec92d544989a07f5138e546d14c4c3: compilación Luau, reglas, ambos builds Rojo, jerarquía del juego, pruebas estáticas y mocks aprobados.
 - La CI no simula Roblox Studio; Q001–Q068 continúan PENDING y no se declara aceptación del juego.
+
+
+## Integración en el lugar de desarrollo
+
+- Conexión de Roblox Studio confirmada para Mi casa caminante (placeId 71107893008579, universeId 10788477655).
+- La primera parada se construye desde el inicio del servidor; el ordinal inicial se establece en −1.
+- Q016 corregido: una postal nueva sin paquetes paga 4 B al volver manualmente; una salida realmente vacía paga 0 B.
+- BindToClose comparte una liberación idempotente con PlayerRemoving y espera el guardado final hasta 25 s.
+- Suite de Studio: 10/10 pruebas de dominio. DataStore habilitado por el propietario; una clave temporal verificó carga, guardado, liberación y recarga, y fue eliminada.
+- Prueba de humo en Play: inicio, HUD, recolección, regreso y colocación; no equivale a aceptación completa Q001–Q068.
+- El lugar se guarda para prueba privada. No se publica al público ni se integran compras.

@@ -28,7 +28,7 @@ stateEvent.Name="State"; stateEvent.Parent=remotes
 local profiles,tokens,persistence,homes,slots,trips,rate={},{},{},{},{},{},{}
 local saving,dirty,lastLeaseRenewal={},{},{}
 local worldInstance,activeWorldId=nil,nil
-local cycleOrdinal=0
+local cycleOrdinal=-1
 local epoch=Workspace:GetServerTimeNow()
 local currentPhase="DOCK"
 
@@ -419,18 +419,37 @@ local function closeTrips()
 end
 
 Players.PlayerAdded:Connect(function(player) task.spawn(loadPlayer,player) end)
-Players.PlayerRemoving:Connect(function(player)
+local releaseStarted={}
+local releasePending=0
+local function releasePlayerProfile(player)
+	if releaseStarted[player] then return end
+	releaseStarted[player]=true
+	releasePending+=1
 	local profile=profiles[player]
 	if profile then
 		local trip=trips[player]
 		if trip and trip.active then
-			Domain.settleTrip(profile,trip,false)
-			profile.pendingTrip=nil
+			local ok=Domain.settleTrip(profile,trip,false)
+			if ok then profile.pendingTrip=nil end
 		end
-		ProfileStore.Release(player.UserId,tokens[player],profile)
+		if tokens[player] then
+			local ok,why=ProfileStore.Release(player.UserId,tokens[player],profile)
+			if not ok then warn("My Walking House profile release pending for "..player.UserId..": "..tostring(why)) end
+		end
 	end
+	releasePending-=1
+end
+Players.PlayerRemoving:Connect(function(player)
+	releasePlayerProfile(player)
 	WorldBuilder.Destroy(homes[player])
 	profiles[player]=nil; tokens[player]=nil; homes[player]=nil; trips[player]=nil; slots[player]=nil; persistence[player]=nil; rate[player]=nil; lastLeaseRenewal[player]=nil
+end)
+game:BindToClose(function()
+	for player in pairs(profiles) do
+		if not releaseStarted[player] then task.spawn(releasePlayerProfile,player) end
+	end
+	local deadline=os.clock()+25
+	while releasePending>0 and os.clock()<deadline do task.wait(0.1) end
 end)
 for _,player in ipairs(Players:GetPlayers()) do task.spawn(loadPlayer,player) end
 
