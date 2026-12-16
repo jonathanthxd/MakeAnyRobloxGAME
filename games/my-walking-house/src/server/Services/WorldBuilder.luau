@@ -35,9 +35,28 @@ function WorldBuilder.BuildHome(player,slot,profile,callback)
 	part(model,"DoorFrameTop",Vector3.new(6.4,1.5,1),CFrame.new(origin+Vector3.new(0,8.85,depth/2)),brass,Enum.Material.Wood)
 local firstWindow
 local connections={}
+local shaftX=width/2-4
+local shaftZ=-depth/2+4
+local function addFloorDeck(floor)
+    local baseY=(floor-1)*10
+    local shaftWidth=4
+    local xLeft=-width/2
+    local xHoleLeft=shaftX-shaftWidth/2
+    local xHoleRight=shaftX+shaftWidth/2
+    local leftWidth=xHoleLeft-xLeft
+    local rightWidth=width/2-xHoleRight
+    part(model,"Floor"..floor.."_Left",Vector3.new(leftWidth,1,depth),CFrame.new(origin+Vector3.new(xLeft+leftWidth/2,baseY,0)),wood,Enum.Material.WoodPlanks)
+    part(model,"Floor"..floor.."_Right",Vector3.new(rightWidth,1,depth),CFrame.new(origin+Vector3.new(xHoleRight+rightWidth/2,baseY,0)),wood,Enum.Material.WoodPlanks)
+    local frontStart=shaftZ+shaftWidth/2
+    local frontLength=depth/2-frontStart
+    local backEnd=shaftZ-shaftWidth/2
+    local backLength=backEnd+depth/2
+    part(model,"Floor"..floor.."_Front",Vector3.new(shaftWidth,1,frontLength),CFrame.new(origin+Vector3.new(shaftX,baseY,(frontStart+depth/2)/2)),wood,Enum.Material.WoodPlanks)
+    part(model,"Floor"..floor.."_Back",Vector3.new(shaftWidth,1,backLength),CFrame.new(origin+Vector3.new(shaftX,baseY,(-depth/2+backEnd)/2)),wood,Enum.Material.WoodPlanks)
+end
 for floor=1,level.floors do
     local baseY=(floor-1)*10
-    if floor>1 then part(model,"Floor"..floor,Vector3.new(width,1,depth),CFrame.new(origin+Vector3.new(0,baseY,0)),wood,Enum.Material.WoodPlanks) end
+    if floor>1 then addFloorDeck(floor) end
     local wallHeight=9.5
     local wallCenter=baseY+5
     part(model,"FrontWallLeft"..floor,Vector3.new(width*0.34,wallHeight,1),CFrame.new(origin+Vector3.new(-width*0.33,wallCenter,depth/2)),cream,Enum.Material.WoodPlanks)
@@ -63,7 +82,13 @@ local ramp=part(model,"Ramp",Vector3.new(8,0.8,12),CFrame.new(origin+Vector3.new
 		local foot=part(model,"Foot"..i,Vector3.new(3.2,1.1,4),CFrame.new(origin+Vector3.new(lx,-5.2,lz+1)),wood,Enum.Material.Wood)
 		legs[i]={upper=upper,foot=foot,x=lx,z=lz,phase=(i%2)*math.pi}
 	end
-	if level.floors>=2 then part(model,"ServiceLift",Vector3.new(3,level.floors*10,3),CFrame.new(origin+Vector3.new(width/2-3,(level.floors-1)*5,0)),brass,Enum.Material.Metal) end
+	if level.floors>=2 then
+    part(model,"ServiceLift",Vector3.new(3,level.floors*10,3),CFrame.new(origin+Vector3.new(width/2-3,(level.floors-1)*5,0)),brass,Enum.Material.Metal,true,false,0.25)
+    local ladder=Instance.new("TrussPart")
+    ladder.Name="ServiceLadder"; ladder.Size=Vector3.new(2,(level.floors-1)*10+4,2)
+    ladder.CFrame=CFrame.new(origin+Vector3.new(shaftX,(level.floors-1)*5+2.5,shaftZ))
+    ladder.Anchored=true; ladder.CanCollide=true; ladder.Parent=model
+end
 	if level.floors>=3 then
 		part(model,"GardenDeck",Vector3.new(width*0.72,0.6,depth*0.48),CFrame.new(origin+Vector3.new(0,level.floors*10+1,0)),teal,Enum.Material.Grass)
 		for i=1,6 do part(model,"Planter"..i,Vector3.new(3,1.4,3),CFrame.new(origin+Vector3.new(-width*0.3+(i-1)*(width*0.12),level.floors*10+2,0)),wood,Enum.Material.Wood) end

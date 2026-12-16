@@ -205,6 +205,7 @@ local function handleWorldPrompt(player,actionId)
 		if not root or (root.Position-stationPos).Magnitude>18 then return end
 		if Domain.hasCard(profile,cardId) or table.find(trip.cardIds,cardId) then message(player,"Ya tienes esta postal."); return end
 		if #trip.cardIds>=3 then message(player,"Ya recuperaste las tres postales de esta parada."); return end
+		trip.puzzles=trip.puzzles or {}
 		trip.puzzles[cardId]=trip.puzzles[cardId] or {steps={}}
 		stateEvent:FireClient(player,{kind="PuzzleStart",cardId=cardId,title=card.title,clue=card.clue,progress=#trip.puzzles[cardId].steps})
 		return
@@ -215,7 +216,8 @@ local function onPrompt(player,actionId) handleWorldPrompt(player,actionId) end
 local function handlePuzzleInput(player,payload)
 	local profile=profiles[player]; local trip=trips[player]
 	local cardId=payload.cardId; local symbol=payload.symbol
-	if not profile or not trip or not trip.active or type(cardId)~="string" or type(symbol)~="number" or symbol%1~=0 or symbol<0 or symbol>3 then return end
+	if not profile or not trip or not trip.active or type(cardId)~="string" or #cardId~=3 or not string.match(cardId,"^P%d%d$")
+		or type(symbol)~="number" or symbol%1~=0 or symbol<0 or symbol>3 then return end
 	if not rateAllowed(player,"puzzle",0.2) then return end
 	local phase=Domain.phaseAt(Workspace:GetServerTimeNow()-epoch)
 	if phase~="EXPLORE" and phase~="RECALL" then return end
@@ -349,6 +351,8 @@ local function loadPlayer(player)
 	updateHome(player)
 	if profile.pendingTrip and profile.pendingTrip.id then
 		local restored=profile.pendingTrip
+		restored.cardIds=restored.cardIds or {}; restored.puzzles=restored.puzzles or {}; restored.collected=restored.collected or {}
+		restored.rewards=restored.rewards or {T=0,R=0,V=0}; restored.count=restored.count or 0
 		if restored.serverId==game.JobId and restored.cycle==cycleOrdinal then trips[player]=restored
 		else
 			Domain.settleTrip(profile,restored,false); profile.pendingTrip=nil; markDirty(player)

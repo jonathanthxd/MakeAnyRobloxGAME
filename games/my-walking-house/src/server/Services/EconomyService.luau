@@ -13,7 +13,7 @@ local function findItem(itemId)
   for _,item in ipairs(Config.Furniture) do if item.id==itemId then return item end end
 end
 function EconomyService.License(profile,itemId)
-  if type(itemId)~="string" then return false,"UNKNOWN_ITEM" end
+  if type(itemId)~="string" or #itemId~=3 then return false,"UNKNOWN_ITEM" end
   if Domain.hasPlan(profile,itemId) then return false,"ALREADY_OWNED" end
   local item=findItem(itemId)
   if not item then return false,"UNKNOWN_ITEM" end
@@ -39,6 +39,7 @@ function EconomyService.Convert(profile,from,to,lots)
 end
 function EconomyService.Maintenance(profile,method)
   if profile.house.level<7 then return false,"NOT_REQUIRED" end
+  if method~="B" and method~="MATERIALS" then return false,"INVALID_METHOD" end
   if method=="B" then
     if (profile.wallet.B or 0)<8 then return false,"NEED_BUTTONS" end
     profile.wallet.B-=8
