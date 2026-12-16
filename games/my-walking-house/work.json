@@ -1,0 +1,17 @@
+{
+  "title":"My Walking House",
+  "baseline":{"repository_commit":"db75a39850fb357ac4f2c361f53edc516a558d9f","studio_place_id":71107893008579,"studio_place_is_target":false,"studio_observation":"Lugar existente con Terrain, Baseplate y SpawnLocation; no se modifica.","branch":"game/my-walking-house"},
+  "tasks":[
+    {"id":"T01","title":"Catalogar especificación y economía","covers":["A01","A05","A06"],"status":"done"},
+    {"id":"T02","title":"Recorrido jugable: casa, ciclo, expedición y regreso","covers":["A02","A03","A04"],"status":"active"},
+    {"id":"T03","title":"Perfil versionado, progreso y guardado seguro","covers":["A07","A10"],"status":"active"},
+    {"id":"T04","title":"Casa, editor, ampliaciones y catálogo de muebles","covers":["A06"],"status":"active"},
+    {"id":"T05","title":"Seis mundos, retos, postales y final","covers":["A05"],"status":"active"},
+    {"id":"T06","title":"Interfaz, localización, accesibilidad y convivencia","covers":["A08","A11"],"status":"active"},
+    {"id":"T07","title":"Pases opcionales con activos reales verificados","covers":["A09"],"status":"pending"},
+    {"id":"T08","title":"Pruebas Q001-Q068, regresión y capturas","covers":["A12","A13","A14"],"status":"pending"},
+    {"id":"T09","title":"Observación con participantes, revisión y entrega","covers":["A15","A16","A17","A18"],"status":"blocked","dependencies":["T08"]}
+  ],
+  "blockers":["Destino seguro de Studio pendiente de respuesta del propietario; la conexión está en un lugar guardado existente.","No se han ejecutado pruebas en Studio; el proyecto aún no se ha guardado en un lugar independiente.","Pases de venta reales y prueba con cinco participantes requieren activos/cuentas/personas disponibles."],
+  "next":"Continuar implementando el recorrido en la rama aislada mientras se define el destino de Studio; después ejecutar los casos Q y corregir."
+}
