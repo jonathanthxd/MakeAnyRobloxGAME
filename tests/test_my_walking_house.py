@@ -64,9 +64,26 @@ class MyWalkingHouseStaticTests(unittest.TestCase):
     def test_server_payouts_and_profile_validation_match_safe_bounds(self):
         for total in ("[1]={T=5},[2]={T=5}","[3]={R=3},[4]={R=4}","[5]={V=2},[6]={V=2}","[7]={T=3},[8]={R=3,V=4}"):
             self.assertIn(total,self.server)
-        self.assertIn("local buttons=math.min(count+4,12)",(GAME / "src/shared/Domain.luau").read_text(encoding="utf-8"))
+        domain=(GAME / "src/shared/Domain.luau").read_text(encoding="utf-8")
+        self.assertIn("buttons=math.min(count+4,12)",domain)
+        self.assertIn("local buttons=0",domain)
+        self.assertIn("elseif manual and hasNewCard then",domain)
+        self.assertIn("buttons=Config.Cycle.returnBonus",domain)
         self.assertIn("local function validProfile(value)",self.profile)
         self.assertIn("not validWhole(value.wallet[key],0,1000000000)",self.profile)
+
+    def test_q016_card_only_and_empty_returns_are_distinct(self):
+        domain=(GAME / "src/shared/Domain.luau").read_text(encoding="utf-8")
+        contracts=(GAME / "tests/unit/Domain.spec.luau").read_text(encoding="utf-8")
+        self.assertIn("elseif manual and hasNewCard then",domain)
+        self.assertIn("settles Q016 postcard-only return",contracts)
+        self.assertIn("settles Q016 empty return for zero buttons",contracts)
+
+    def test_clean_shutdown_releases_profile_session(self):
+        self.assertIn("local function releasePlayerProfile(player)",self.server)
+        self.assertIn("Players.PlayerRemoving:Connect(function(player)",self.server)
+        self.assertIn("game:BindToClose(function()",self.server)
+        self.assertIn("local deadline=os.clock()+25",self.server)
 
     def test_q_matrix_has_exactly_68_pending_scenarios(self):
         with (GAME / "tests/cases.csv").open(encoding="utf-8",newline="") as stream:
