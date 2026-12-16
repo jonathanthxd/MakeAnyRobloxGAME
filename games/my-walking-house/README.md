@@ -23,6 +23,7 @@ Conecta Rojo a una copia de desarrollo aislada. Revisa el árbol sincronizado an
 Para compilar una copia XML:
 
 ```sh
+mkdir -p build
 rojo build games/my-walking-house/default.project.json -o build/my-walking-house.rbxlx
 ```
 

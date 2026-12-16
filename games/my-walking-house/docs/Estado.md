@@ -16,9 +16,9 @@ Se creó un prototipo de código aislado con:
 
 ## Verificación
 
-**No está declarado listo.** No se pudo volver a consultar Roblox Studio en el entorno actual: el conector MCP de Studio desapareció tras un cambio de entorno. No se escribieron ni guardaron cambios en ningún lugar de Roblox durante esta sesión. La fila de Studio pasó a llamarse “Mi casa caminante”, pero no pude inspeccionar su contenido ni confirmar que sea una copia segura.
+**No está declarado listo.** La CI del PR #1 terminó con éxito (GitHub Actions run 49691928480): pruebas del generador, compilación Luau, pruebas de dominio, Rojo del repositorio y Rojo de My Walking House, comprobación de su jerarquía y mocks. El código compila y se empaqueta de forma reproducible. No se pudo volver a consultar Roblox Studio en el entorno actual: el conector MCP de Studio desapareció tras un cambio de entorno. No se escribieron ni guardaron cambios en ningún lugar de Roblox durante esta sesión. La fila de Studio pasó a llamarse “Mi casa caminante”, pero no pude inspeccionar su contenido ni confirmar que sea una copia segura.
 
-Los 68 casos Q001–Q068 siguen en estado `PENDING`. No hay capturas auténticas de Play, consola, mediciones de rendimiento ni pruebas con participantes. Las comprobaciones de código y Rojo quedan pendientes de CI porque el shell local no pudo iniciar en este entorno.
+Los 68 casos Q001–Q068 siguen en estado `PENDING`. No hay capturas auténticas de Play, consola, mediciones de rendimiento ni pruebas con participantes. Las comprobaciones de código y Rojo pasaron en GitHub Actions run 49691928480.
 
 ## Límites conocidos
 
