@@ -8,7 +8,7 @@ Se creó un prototipo de código aislado con:
 
 - catálogo de 6 destinos, 3 órdenes de ruta, 18 postales y 60 muebles a partir de la especificación;
 - reloj de ciclo de 240 segundos, casas por jugador con hasta cinco pisos, regreso manual y rescate automático;
-- guía inicial por aro y tabla, lámpara F01 única y omisión segura; casas con movimiento y traslado del propietario durante la marcha;
+- guía inicial por aro y tabla, lámpara F01 única y omisión segura; casas con patas animadas, desplazamiento del entorno durante WALK y traslado del propietario a bordo;
 - perfiles con `UpdateAsync`, llave por UserId, concesión de sesión y modo temporal sin sobrescribir datos si falla la lectura;
 - recompensas del recorrido derivadas de los nodos recogidos, liquidación de viaje idempotente y secuencias de postal individuales;
 - progresión de ocho tallas, compra gratuita de planos con botones, canjes de materiales y colocación con validación de propiedad, piso, área y ocupación;
@@ -17,9 +17,9 @@ Se creó un prototipo de código aislado con:
 
 ## Verificación
 
-**No está declarado listo.** La CI del PR #1 terminó con éxito (GitHub Actions run 49691928480): pruebas del generador, compilación Luau, pruebas de dominio, Rojo del repositorio y Rojo de My Walking House, comprobación de su jerarquía y mocks. El código compila y se empaqueta de forma reproducible. No se pudo volver a consultar Roblox Studio en el entorno actual: el conector MCP de Studio desapareció tras un cambio de entorno. No se escribieron ni guardaron cambios en ningún lugar de Roblox durante esta sesión. La fila de Studio pasó a llamarse “Mi casa caminante”, pero no pude inspeccionar su contenido ni confirmar que sea una copia segura.
+**No está declarado listo.** La CI del PR #1 terminó con éxito en el commit e920b6f (GitHub Actions run 49694573221): pruebas del generador, compilación Luau, pruebas de dominio, Rojo del repositorio y Rojo de My Walking House, comprobación de su jerarquía y mocks. El código compila y se empaqueta de forma reproducible. No se pudo volver a consultar Roblox Studio en el entorno actual: el conector MCP de Studio desapareció tras un cambio de entorno. No se escribieron ni guardaron cambios en ningún lugar de Roblox durante esta sesión. La fila de Studio pasó a llamarse “Mi casa caminante”, pero no pude inspeccionar su contenido ni confirmar que sea una copia segura.
 
-Los 68 casos Q001–Q068 siguen en estado `PENDING`. No hay capturas auténticas de Play, consola, mediciones de rendimiento ni pruebas con participantes. Las comprobaciones de código y Rojo pasaron en GitHub Actions run 49691928480.
+Los 68 casos Q001–Q068 siguen en estado `PENDING`. No hay capturas auténticas de Play, consola, mediciones de rendimiento ni pruebas con participantes. La CI incluye la nueva animación del paisaje; pasó en GitHub Actions run 49694573221.
 
 ## Límites conocidos
 
@@ -34,7 +34,7 @@ Los 68 casos Q001–Q068 siguen en estado `PENDING`. No hay capturas auténticas
 ## Para continuar
 
 1. Volver a enumerar las sesiones MCP de Roblox Studio; inspeccionar el lugar “Mi casa caminante” antes de editar y confirmar que es un lugar de desarrollo aislado.
-2. Sincronizar esta rama en ese lugar con Rojo; comprobar scripts y árbol antes de guardar.
-3. Esperar a que pasen las compilaciones y pruebas del PR, corregir cualquier fallo y repetir.
+2. Sincronizar esta rama en ese lugar con Rojo; comprobar scripts y árbol, luego guardar la copia de desarrollo.
+3. Confirmar la CI final del PR; si aparecen fallos en Studio, corregirlos y repetir.
 4. Ejecutar Q001–Q068 dentro de Studio, guardar evidencia en `evidence/`, probar dos dispositivos móviles y cinco participantes.
 5. Completar las tareas bloqueadas de `work.json`; ejecutar el gate del repositorio solo cuando existan evidencias reales.
