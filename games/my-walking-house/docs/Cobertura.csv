@@ -1,0 +1,19 @@
+criterion,requirement,source,implementation,status,evidence
+A01,R01,§23.3,Proyecto Rojo separado con CI aprobada; lugar destino integrado y guardado,PARTIAL,https://github.com/jonathanthxd/MakeAnyRobloxGAME/actions/runs/49707664579
+A02,R02,§23.3,Guía aro/tabla/lámpara y recuperación de perfil incompleto; práctica aislada y rescate pendientes,PARTIAL,Studio Play ring recovery; UnitTest 13/13
+A03,R03,§23.3,Casa L0 con patas y jugador a bordo; interiores y ocho tallas no verificados,PARTIAL,Studio Play smoke
+A04,R04,§23.3,Ciclo y retorno ejecutados en Play; veinte ciclos y ventanas de frontera pendientes,PARTIAL,Studio Play smoke
+A05,R05,§23.3,Catálogos de seis destinos y 18 postales; escenas/colosos y recorrido completo pendientes,PARTIAL,Suite de dominio 10/10
+A06,R06,§23.3,Catálogo y colocación validados; editor completo, cinco pisos, jardín y piscina pendientes,PARTIAL,Studio Play smoke
+A07,R07,§23.3,Mejora y canjes del servidor probados por dominio; progresión gratuita completa pendiente,PARTIAL,Suite de dominio 10/10
+A08,R08,§23.3,Parcelas hasta cuatro; multicliente, visitas y convivencia pendientes,PENDING,
+A09,R09,§23.3,Sin Game Pass IDs ni recibos comprobados,PENDING,
+A10,R10,§23.3,DataStore real habilitado; Load/Save/Release/recarga aislados y cierre limpio verificados; fallos/concurrencia/migración pendientes,PARTIAL,Studio DataStore test
+A11,R11,§23.3,HUD y bitácora con alternancia es/en; 30 vistas y pruebas de accesibilidad/plataformas pendientes,PARTIAL,Studio Play smoke
+A12,R12,§23.3,Geometría original procedural de prototipo; familias visuales finales pendientes,PARTIAL,Studio Play capture
+A13,R13,§23.3,Sin mediciones en dispositivos reales,PENDING,
+A14,R14,§23.3,Suite de dominio 10/10 y prueba de humo; Q001–Q068 no recorridos completamente,PARTIAL,Studio UnitTest Domain_Test 10/10
+A15,R15,§23.3,Sin sesiones de participantes nuevos,PENDING,
+A16,R16,§23.3,Revisión de publicación y activos pendientes; lugar no publicado,PENDING,
+A17,R17,§23.3,Cierre DataStore limpio comprobado; recuperación y reversión integral pendientes,PARTIAL,Studio DataStore test
+A18,R18,§23.3,Estado y límites registrados; entrega final del juego todavía no cumple todos los criterios,PARTIAL,docs/Estado.md
