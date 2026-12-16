@@ -79,7 +79,42 @@ function WorldBuilder.BuildWorld(worldId,routeIndex,callback)
 	local data=Config.Worlds[worldId]; assert(data,"Unknown world "..tostring(worldId))
 	local model=Instance.new("Model"); model.Name="Stop_"..worldId.."_R"..tostring(routeIndex)
 	model:SetAttribute("WorldId",worldId)
-	local ground=color(data.ground); local sky=color(data.sky); local accent=color(data.accent); local wood=color("80513C")
+		local ground=color(data.ground); local sky=color(data.sky); local accent=color(data.accent); local wood=color("80513C")
+	-- Each stop has a distinct silhouette and material language; all geometry is original and generated locally.
+	if worldId=="W01" then
+		part(model,"JadeWater",Vector3.new(232,0.25,168),CFrame.new(0,1.75,145),Color3.fromRGB(47,130,126),Enum.Material.Glass,true,false,0.22)
+		for i=1,5 do part(model,"ClockSpire"..i,Vector3.new(2,18+(i%2)*6,2),CFrame.new(-88+i*8,12,112),accent,Enum.Material.Metal) end
+		for i=1,8 do local fish=part(model,"WindowFish"..i,Vector3.new(1.2,0.5,2),CFrame.new(-96+i*24,8,215),sky,Enum.Material.Neon,true,false,0.1); fish.Shape=Enum.PartType.Ball end
+	elseif worldId=="W02" then
+		for i=1,7 do local cloud=part(model,"CloudIsland"..i,Vector3.new(26,3,20),CFrame.new(-90+(i-1)*30,3+(i%2)*5,105+(i%3)*34),Color3.fromRGB(238,246,250),Enum.Material.SmoothPlastic,true,false); cloud.Shape=Enum.PartType.Cylinder end
+		for i=1,3 do part(model,"WindmillSail"..i,Vector3.new(1,16,2),CFrame.new(-52+i*52,15,106),accent,Enum.Material.Fabric,true,false,0.08) end
+	elseif worldId=="W03" then
+		for i=1,7 do
+			local tx=-100+(i-1)*32
+			part(model,"HollowTree"..i,Vector3.new(7,28,7),CFrame.new(tx,15,212-(i%2)*20),wood,Enum.Material.Wood)
+			local cap=part(model,"LanternCanopy"..i,Vector3.new(18,5,18),CFrame.new(tx,31,212-(i%2)*20),accent,Enum.Material.Neon,true,false,0.12); cap.Shape=Enum.PartType.Ball
+		end
+	elseif worldId=="W04" then
+		for i=1,4 do
+			local px=-96+(i-1)*64
+			part(model,"CopperPipe"..i,Vector3.new(4,32,4),CFrame.new(px,16,214),accent,Enum.Material.Metal)
+			part(model,"PressureGauge"..i,Vector3.new(8,8,1),CFrame.new(px,28,211),sky,Enum.Material.Glass,true,false,0.14)
+		end
+		part(model,"CanyonLeft",Vector3.new(24,40,180),CFrame.new(-128,20,150),wood,Enum.Material.Slate)
+		part(model,"CanyonRight",Vector3.new(24,40,180),CFrame.new(128,20,150),wood,Enum.Material.Slate)
+	elseif worldId=="W05" then
+		for i=1,14 do
+			local flake=part(model,"UpwardSnow"..i,Vector3.new(0.8,5,0.8),CFrame.new(-110+(i*17)%220,8+(i%5)*5,92+(i*19)%110),Color3.fromRGB(232,242,255),Enum.Material.Neon,true,false,0.12)
+			flake:SetAttribute("MovesUp",true)
+		end
+		part(model,"MirrorLake",Vector3.new(90,0.35,52),CFrame.new(0,3.2,206),sky,Enum.Material.Glass,true,false,0.18)
+	elseif worldId=="W06" then
+		for i=1,12 do
+			local env=part(model,"PaperWave"..i,Vector3.new(9,0.45,22),CFrame.new(-104+(i-1)*19,2.2,214),Color3.fromRGB(248,242,226),Enum.Material.SmoothPlastic,true,false)
+			env.CFrame*=CFrame.Angles(0,0,(i%2==0 and 1 or -1)*0.1)
+		end
+		for i=1,12 do local star=part(model,"PunchedStar"..i,Vector3.new(1.2,1.2,0.2),CFrame.new(-88+(i-1)*16,28,224),accent,Enum.Material.Neon,true,false,0.1); star.Shape=Enum.PartType.Ball end
+	end
 	part(model,"FloatingIsland",Vector3.new(240,3,180),CFrame.new(0,0,145),ground,Enum.Material.Slate)
 	part(model,"MainPath",Vector3.new(15,0.5,150),CFrame.new(0,2,145),color("F4E4C3"),Enum.Material.WoodPlanks)
 	part(model,"SkyBackdrop",Vector3.new(240,1,180),CFrame.new(0,32,145),sky,Enum.Material.SmoothPlastic,true,false,0.35)
@@ -111,10 +146,27 @@ function WorldBuilder.BuildWorld(worldId,routeIndex,callback)
 		end
 	end
 	local giant=Instance.new("Model"); giant.Name="Colossus_"..data.colossus; giant.Parent=model
-	local body=part(giant,"Body",Vector3.new(28,18,42),CFrame.new(0,26,244),wood,Enum.Material.Wood); body.Shape=Enum.PartType.Ball
-	for i=1,4 do
-		local wing=part(giant,"Silhouette"..i,Vector3.new(5,2,18),CFrame.new((i%2==0 and 1 or -1)*(8+i*3),30,244+(i<3 and -12 or 12)),accent,Enum.Material.Neon,true,false,0.28)
-		wing.Shape=Enum.PartType.Ball
+	local bodySize=worldId=="W01" and Vector3.new(42,20,52) or worldId=="W02" and Vector3.new(52,8,28)
+		or worldId=="W03" and Vector3.new(30,18,18) or worldId=="W04" and Vector3.new(34,16,28)
+		or worldId=="W05" and Vector3.new(48,18,30) or Vector3.new(42,8,32)
+	local body=part(giant,"Body",bodySize,CFrame.new(0,28,244),wood,Enum.Material.Wood); body.Shape=Enum.PartType.Ball
+	if worldId=="W01" then
+		local shell=part(giant,"RoofShell",Vector3.new(52,14,48),CFrame.new(0,37,244),accent,Enum.Material.Slate,true,false,0.08); shell.Shape=Enum.PartType.Ball
+		for i=1,8 do part(giant,"Chimney"..i,Vector3.new(3,9,3),CFrame.new(-20+(i-1)*5,46,232+(i%2)*16),wood,Enum.Material.Wood) end
+	elseif worldId=="W02" then
+		for side=-1,1,2 do local fin=part(giant,"SailFin"..side,Vector3.new(30,2,18),CFrame.new(side*34,29,242),accent,Enum.Material.Fabric,true,false,0.15); fin.Shape=Enum.PartType.Ball end
+	elseif worldId=="W03" then
+		part(giant,"Neck",Vector3.new(9,24,10),CFrame.new(0,42,258),wood,Enum.Material.Wood)
+		part(giant,"Head",Vector3.new(14,12,14),CFrame.new(0,55,262),wood,Enum.Material.Wood)
+		for side=-1,1,2 do part(giant,"Antler"..side,Vector3.new(2,22,2),CFrame.new(side*8,66,260),accent,Enum.Material.Neon) end
+	elseif worldId=="W04" then
+		for i=1,8 do local side=i%2==0 and 1 or -1; part(giant,"CrabLeg"..i,Vector3.new(3,4,28),CFrame.new(side*(16+math.floor((i-1)/2)*5),24,228+(i%4)*10),accent,Enum.Material.Metal) end
+		for side=-1,1,2 do part(giant,"Pincer"..side,Vector3.new(12,16,12),CFrame.new(side*28,36,266),wood,Enum.Material.Metal) end
+	elseif worldId=="W05" then
+		local tail=part(giant,"GlassTail",Vector3.new(14,20,16),CFrame.new(0,34,218),sky,Enum.Material.Glass,true,false,0.16); tail.Shape=Enum.PartType.Ball
+		for i=1,7 do part(giant,"RibLight"..i,Vector3.new(1,12,38),CFrame.new(-18+i*5,30,244),accent,Enum.Material.Neon,true,false,0.2) end
+	else
+		for side=-1,1,2 do for i=1,2 do local wing=part(giant,"PaperWing"..side.."_"..i,Vector3.new(26,2,34),CFrame.new(side*(16+i*18),31,244+(i==1 and -10 or 10)),accent,Enum.Material.SmoothPlastic,true,false,0.1); wing.Shape=Enum.PartType.Ball end end
 	end
 	model.Parent=workspace:WaitForChild("MWH_Live"):WaitForChild("World")
 	return {model=model,connections=connections,giant=giant,origin=Vector3.new(0,26,244),worldId=worldId}
