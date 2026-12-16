@@ -30,6 +30,11 @@ class MyWalkingHouseStaticTests(unittest.TestCase):
         self.assertEqual(len(sequences),18)
         self.assertTrue(all(len(sequence)==3 for sequence in sequences))
 
+    def test_walk_animates_the_world_from_the_server(self):
+        self.assertIn("function WorldBuilder.AnimateWorld", self.world)
+        self.assertIn("basePivot=model:GetPivot()", self.world)
+        self.assertIn("WorldBuilder.AnimateWorld(worldInstance,walkProgress)", self.server)
+
     def test_all_levels_and_route_variants_are_declared(self):
         levels = self.config.split("Config.Levels = {",1)[1].split("\n}",1)[0]
         routes = self.config.split("Config.Routes = {",1)[1].split("\n}",1)[0]

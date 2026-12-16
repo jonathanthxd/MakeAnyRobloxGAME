@@ -445,6 +445,11 @@ while true do
 	currentPhase=phase
 	local _,offset=Domain.phaseAt(elapsed)
 	local walking=phase=="WALK"
+	if worldInstance then
+		local span=math.max(1,Config.Cycle.walkEnd-Config.Cycle.sealEnd)
+		local walkProgress=walking and math.clamp((offset-Config.Cycle.sealEnd)/span,0,1) or 0
+		WorldBuilder.AnimateWorld(worldInstance,walkProgress)
+	end
 	for owner,home in pairs(homes) do
 		local delta=WorldBuilder.AnimateHome(home,now,walking)
 		if delta and delta.Magnitude>0 then

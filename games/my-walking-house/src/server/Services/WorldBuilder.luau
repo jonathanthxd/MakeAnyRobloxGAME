@@ -207,7 +207,13 @@ function WorldBuilder.BuildWorld(worldId,routeIndex,callback)
 		for side=-1,1,2 do for i=1,2 do local wing=part(giant,"PaperWing"..side.."_"..i,Vector3.new(26,2,34),CFrame.new(side*(16+i*18),31,244+(i==1 and -10 or 10)),accent,Enum.Material.SmoothPlastic,true,false,0.1); wing.Shape=Enum.PartType.Ball end end
 	end
 	model.Parent=workspace:WaitForChild("MWH_Live"):WaitForChild("World")
-	return {model=model,connections=connections,giant=giant,origin=Vector3.new(0,26,244),worldId=worldId}
+	return {model=model,connections=connections,giant=giant,origin=Vector3.new(0,26,244),worldId=worldId,basePivot=model:GetPivot()}
+end
+
+function WorldBuilder.AnimateWorld(target,progress)
+	if not target or not target.model or not target.model.Parent or not target.basePivot then return end
+	local travel=math.clamp(tonumber(progress) or 0,0,1)*96
+	target.model:PivotTo(CFrame.new(-travel,0,0)*target.basePivot)
 end
 
 function WorldBuilder.AnimateHome(home,timeValue,moving)
