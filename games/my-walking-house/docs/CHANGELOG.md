@@ -35,3 +35,5 @@
 - Suite de Studio: 10/10 pruebas de dominio. DataStore habilitado por el propietario; una clave temporal verificó carga, guardado, liberación y recarga, y fue eliminada.
 - Prueba de humo en Play: inicio, HUD, recolección, regreso y colocación; no equivale a aceptación completa Q001–Q068.
 - El lugar se guarda para prueba privada. No se publica al público ni se integran compras.
+
+- GitHub Actions run 49706647806 aprobó la revisión actual ea77197106722056d463fe27b03e7e45dd132f6e tras alinear la prueba estática con Q016 y comprobar BindToClose.

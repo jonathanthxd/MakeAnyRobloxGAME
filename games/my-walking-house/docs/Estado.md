@@ -22,7 +22,7 @@ Prototipo jugable integrado en la experiencia de Roblox Studio que indicó el pr
 - DataStore: lectura persistente del perfil del lugar confirmada. Una prueba aislada con clave temporal comprobó Load, Save, Release y recarga del saldo; la clave de prueba se eliminó.
 - Se añadió cierre seguro con BindToClose. En Play el perfil cargó como persistente; al detener el servidor, el perfil terminó sin token de sesión activo.
 - La consola de juego no mostró errores de scripts en la última ejecución. Los mensajes internos de herramientas/CoreGui no forman parte de la salida del juego.
-- CI anterior: GitHub Actions run `49694573221`, commit `e920b6fd16ec92d544989a07f5138e546d14c4c3`. La sincronización actual añade pruebas y correcciones; su CI debe volver a comprobarse.
+- CI de la revisión actual: GitHub Actions run `49706647806`, commit `ea77197106722056d463fe27b03e7e45dd132f6e`; las comprobaciones del repositorio pasaron.
 
 ## Estado de aceptación
 
