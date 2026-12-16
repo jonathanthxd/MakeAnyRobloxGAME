@@ -8,6 +8,7 @@ Se creó un prototipo de código aislado con:
 
 - catálogo de 6 destinos, 3 órdenes de ruta, 18 postales y 60 muebles a partir de la especificación;
 - reloj de ciclo de 240 segundos, casas por jugador con hasta cinco pisos, regreso manual y rescate automático;
+- guía inicial por aro y tabla, lámpara F01 única y omisión segura; casas con movimiento y traslado del propietario durante la marcha;
 - perfiles con `UpdateAsync`, llave por UserId, concesión de sesión y modo temporal sin sobrescribir datos si falla la lectura;
 - recompensas del recorrido derivadas de los nodos recogidos, liquidación de viaje idempotente y secuencias de postal individuales;
 - progresión de ocho tallas, compra gratuita de planos con botones, canjes de materiales y colocación con validación de propiedad, piso, área y ocupación;
@@ -22,7 +23,7 @@ Los 68 casos Q001–Q068 siguen en estado `PENDING`. No hay capturas auténticas
 
 ## Límites conocidos
 
-- El tutorial interactivo completo y la ruta de guía con reanudación no están terminados.
+- La guía inicial de aro y tabla ya existe; faltan la práctica aislada de 35 s, su rescate, el registro de cada hito y pruebas de reingreso.
 - Los mundos son escenas procedurales de bloques; faltan arte final, caminos y retos visuales completos, interacciones de colosos, peligros, salvamento específico y escenas finales.
 - La colocación es funcional a nivel de servidor, pero faltan vista previa de cuadrícula, herramientas para mover/eliminar desde UI, comportamientos de cada mueble y los 30 paneles de la especificación.
 - El modo de idioma cambia parte del HUD; no se tradujeron todos los diálogos ni pistas.

@@ -12,3 +12,9 @@
 
 - GitHub Actions run 49691928480: compilación Luau, pruebas de reglas, construcciones Rojo y jerarquía del juego aprobadas.
 - No cambia el estado pendiente de Q001–Q068, que requieren observar la experiencia en Roblox Studio.
+
+## Guía y marcha
+
+- La primera sesión guía al jugador a recoger el aro y después la tabla; el servidor concede F01 una vez, y el botón de omisión conserva esa recompensa.
+- Las casas se desplazan durante WALK con su dueño a bordo; se añadió el hueco de escalera y una TrussPart para subir.
+- Se amplió la validación de perfil para rechazar esquemas inconsistentes sin sobrescribirlos.

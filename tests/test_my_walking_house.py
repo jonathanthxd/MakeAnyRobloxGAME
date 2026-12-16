@@ -15,6 +15,9 @@ class MyWalkingHouseStaticTests(unittest.TestCase):
         cls.spec = json.loads((GAME / "game.json").read_text(encoding="utf-8"))
         cls.furniture = cls.config.split("Config.Furniture = {",1)[1].split("\n}",1)[0]
         cls.postcards = cls.config.split("Config.Postcards = {",1)[1].split("\n}",1)[0]
+        cls.server = (GAME / "src/server/Bootstrap.server.luau").read_text(encoding="utf-8")
+        cls.world = (GAME / "src/server/Services/WorldBuilder.luau").read_text(encoding="utf-8")
+        cls.profile = (GAME / "src/server/Services/ProfileStore.luau").read_text(encoding="utf-8")
 
     def test_exact_catalog_sizes_and_unique_ids(self):
         furniture = re.findall(r'\{id="(F\d{2})"', self.furniture)
@@ -38,6 +41,27 @@ class MyWalkingHouseStaticTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in self.spec["requirements"]],[f"R{i:02d}" for i in range(1,19)])
         self.assertEqual(set(self.spec["features"]),{"movil","multijugador","persistencia","compras"})
         self.assertTrue(all(type(v) is bool for v in self.spec["features"].values()))
+
+    def test_tutorial_is_ordered_and_skip_is_safe(self):
+        self.assertIn("TUTORIAL_RING",self.server)
+        self.assertIn("TUTORIAL_BOARD",self.server)
+        self.assertIn('profile.tutorial.stage=="START"',self.server)
+        self.assertIn('profile.tutorial.stage=="RING"',self.server)
+        self.assertIn('action=="SkipGuide"',self.server)
+        self.assertIn("Guide_Ring",self.world)
+        self.assertIn("Guide_Board",self.world)
+
+    def test_walking_house_carries_owner_and_has_upper_floor_access(self):
+        self.assertIn("home.model:PivotTo",self.world)
+        self.assertIn("Instance.new(\"TrussPart\")",self.world)
+        self.assertIn("root.CFrame=root.CFrame+delta",self.server)
+
+    def test_server_payouts_and_profile_validation_match_safe_bounds(self):
+        for total in ("[1]={T=5},[2]={T=5}","[3]={R=3},[4]={R=4}","[5]={V=2},[6]={V=2}","[7]={T=3},[8]={R=3,V=4}"):
+            self.assertIn(total,self.server)
+        self.assertIn("local buttons=math.min(count+4,12)",(GAME / "src/shared/Domain.luau").read_text(encoding="utf-8"))
+        self.assertIn("local function validProfile(value)",self.profile)
+        self.assertIn("not validWhole(value.wallet[key],0,1000000000)",self.profile)
 
     def test_q_matrix_has_exactly_68_pending_scenarios(self):
         with (GAME / "tests/cases.csv").open(encoding="utf-8",newline="") as stream:

@@ -75,6 +75,14 @@ part(model,"ChimneyRing",Vector3.new(4,0.5,4),CFrame.new(origin+Vector3.new(widt
 local door=part(model,"Door",Vector3.new(5,8,0.8),CFrame.new(origin+Vector3.new(0,4,depth/2+0.7)),wood,Enum.Material.Wood,true,false)
 table.insert(connections,prompt(door,"Explorar","EXPLORE","Brasa",callback))
 local ramp=part(model,"Ramp",Vector3.new(8,0.8,12),CFrame.new(origin+Vector3.new(0,0.7,depth/2+7)),brass,Enum.Material.WoodPlanks)
+if profile.tutorial and profile.tutorial.stage=="START" then
+    local ring=part(model,"Guide_Ring",Vector3.new(2.2,0.35,2.2),CFrame.new(origin+Vector3.new(-4,2.2,depth/2+4)),brass,Enum.Material.Metal,true,false)
+    ring.Shape=Enum.PartType.Cylinder
+    table.insert(connections,prompt(ring,"Recoger aro","TUTORIAL_RING","Aro de latón",callback))
+elseif profile.tutorial and profile.tutorial.stage=="RING" then
+    local board=part(model,"Guide_Board",Vector3.new(3.2,0.45,2.2),CFrame.new(origin+Vector3.new(4,2.1,depth/2+4)),wood,Enum.Material.WoodPlanks,true,false)
+    table.insert(connections,prompt(board,"Recoger tabla","TUTORIAL_BOARD","Tabla de roble",callback))
+end
 	local legs={}
 	for i,corner in ipairs({Vector2.new(-1,-1),Vector2.new(1,-1),Vector2.new(-1,1),Vector2.new(1,1)}) do
 		local lx=corner.X*(width/2-2); local lz=corner.Y*(depth/2-2)
@@ -203,17 +211,22 @@ function WorldBuilder.BuildWorld(worldId,routeIndex,callback)
 end
 
 function WorldBuilder.AnimateHome(home,timeValue,moving)
-	if not home or not home.model.Parent then return end
-	local sway=moving and math.sin(timeValue*0.8)*0.65 or 0
-	for _,leg in ipairs(home.legs) do
-		local step=math.sin(timeValue*3+leg.phase)*(moving and 1.8 or 0.06)
-		local lateral=math.cos(timeValue*2.1+leg.phase)*(moving and 0.7 or 0.03)
-		leg.upper.CFrame=CFrame.new(home.origin+Vector3.new(leg.x+lateral,-2.5+sway*0.12,leg.z+step*0.35))*CFrame.Angles(step*0.04,0,lateral*0.03)
-		leg.foot.CFrame=CFrame.new(home.origin+Vector3.new(leg.x+lateral,-5.2+math.max(0,step)*0.18,leg.z+1+step))
-	end
-	home.pipa.CFrame=CFrame.new(home.origin+Vector3.new(-home.width*0.22,4+math.sin(timeValue*2)*0.16,home.depth*0.15))
-	home.wings[1].CFrame=home.pipa.CFrame*CFrame.new(-0.8,0,0)*CFrame.Angles(0,0,math.sin(timeValue*8)*0.35)
-	home.wings[2].CFrame=home.pipa.CFrame*CFrame.new(0.8,0,0)*CFrame.Angles(0,0,-math.sin(timeValue*8)*0.35)
+    if not home or not home.model.Parent then return Vector3.zero end
+    local nextOffset=moving and Vector3.new(math.sin(timeValue*0.35)*6,math.sin(timeValue*2)*0.22,0) or Vector3.zero
+    local delta=nextOffset-(home.offset or Vector3.zero)
+    home.offset=nextOffset
+    home.model:PivotTo(CFrame.new(home.origin+nextOffset))
+    local sway=moving and math.sin(timeValue*0.8)*0.65 or 0
+    for _,leg in ipairs(home.legs) do
+        local step=math.sin(timeValue*3+leg.phase)*(moving and 1.8 or 0.06)
+        local lateral=math.cos(timeValue*2.1+leg.phase)*(moving and 0.7 or 0.03)
+        leg.upper.CFrame=CFrame.new(home.origin+nextOffset+Vector3.new(leg.x+lateral,-2.5+sway*0.12,leg.z+step*0.35))*CFrame.Angles(step*0.04,0,lateral*0.03)
+        leg.foot.CFrame=CFrame.new(home.origin+nextOffset+Vector3.new(leg.x+lateral,-5.2+math.max(0,step)*0.18,leg.z+1+step))
+    end
+    home.pipa.CFrame=CFrame.new(home.origin+nextOffset+Vector3.new(-home.width*0.22,4+math.sin(timeValue*2)*0.16,home.depth*0.15))
+    home.wings[1].CFrame=home.pipa.CFrame*CFrame.new(-0.8,0,0)*CFrame.Angles(0,0,math.sin(timeValue*8)*0.35)
+    home.wings[2].CFrame=home.pipa.CFrame*CFrame.new(0.8,0,0)*CFrame.Angles(0,0,-math.sin(timeValue*8)*0.35)
+    return delta
 end
 
 function WorldBuilder.Destroy(target)

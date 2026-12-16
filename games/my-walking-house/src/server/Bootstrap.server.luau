@@ -41,7 +41,15 @@ local function teleport(player,position)
 	if character and character.Parent then character:PivotTo(CFrame.new(position)) end
 end
 local function homePosition(player)
-	return homes[player] and homes[player].origin+Vector3.new(0,5,homes[player].depth*0.5+10) or Vector3.new(0,8,0)
+	return homes[player] and homes[player].origin+(homes[player].offset or Vector3.zero)+Vector3.new(0,5,homes[player].depth*0.5+10) or Vector3.new(0,8,0)
+end
+local function nearHome(player)
+	local home=homes[player]; local root=rootPart(player)
+	if not home or not root then return false end
+	local relative=root.Position-home.origin-(home.offset or Vector3.zero)
+	local level=profiles[player] and Config.Levels[profiles[player].house.level]
+	return level~=nil and math.abs(relative.X)<=home.width/2+3 and math.abs(relative.Z)<=home.depth/2+13
+		and relative.Y>=-10 and relative.Y<=level.floors*10+8
 end
 local function message(player,text)
 	if profiles[player] then stateEvent:FireClient(player,{kind="Notice",text=text}) end
@@ -109,14 +117,35 @@ local function placeLamp(player)
 end
 
 local startTrip
+local handleTutorialPrompt
 local function updateHome(player)
 	local old=homes[player]
+	local offset=old and old.offset or Vector3.zero
 	if old then WorldBuilder.Destroy(old) end
 	homes[player]=WorldBuilder.BuildHome(player,slots[player] or 1,profiles[player],function(actor,actionId)
-		if actor==player and actionId=="EXPLORE" then startTrip(actor) end
+		if actor~=player then return end
+		if actionId=="EXPLORE" then startTrip(actor)
+		elseif handleTutorialPrompt then handleTutorialPrompt(actor,actionId) end
 	end)
+	homes[player].offset=offset
+	homes[player].model:PivotTo(CFrame.new(homes[player].origin+offset))
 	restoreLampVisual(player)
 	BuildService.RenderHome(profiles[player],homes[player])
+end
+
+handleTutorialPrompt=function(player,actionId)
+	local profile=profiles[player]
+	if not profile or not profile.tutorial or not rateAllowed(player,"tutorial",0.5) then return end
+	if actionId=="TUTORIAL_RING" and profile.tutorial.stage=="START" then
+		profile.tutorial.stage="RING"; profile.revision+=1
+		updateHome(player); markDirty(player)
+		message(player,"Aro recogido. Ahora busca la tabla de roble.")
+	elseif actionId=="TUTORIAL_BOARD" and profile.tutorial.stage=="RING" then
+		if placeLamp(player) then
+			updateHome(player); markDirty(player)
+			message(player,"Guía completa. F01 queda en casa y no gastaste botones.")
+		end
+	end
 end
 
 startTrip=function(player)
@@ -277,12 +306,12 @@ request.OnServerEvent:Connect(function(player,payload)
 	local action=payload.action
 	if action=="PuzzleInput" then handlePuzzleInput(player,payload)
 	elseif action=="Explore" then
-		local root=rootPart(player); local home=homes[player]
-		if root and home and (root.Position-home.origin).Magnitude<=32 then startTrip(player) end
+		if nearHome(player) then startTrip(player) else message(player,"Acércate a tu propia casa para salir.") end
 	elseif action=="Return" then
 		local root=rootPart(player)
 		if trips[player] and root and (root.Position-Vector3.new(0,5,70)).Magnitude<=24 then handleWorldPrompt(player,"RETURN") end
 	elseif action=="Upgrade" then
+		if not nearHome(player) then message(player,"Acércate a tu propia casa para ampliarla."); return end
 		if not rateAllowed(player,"upgrade",0.6) then return end
 		local ok,detail=Domain.upgrade(profile)
 		if not ok then
@@ -324,13 +353,17 @@ request.OnServerEvent:Connect(function(player,payload)
 		if ok then markDirty(player); message(player,"Mantenimiento pagado.")
 		else message(player,detail=="NEED_ITEMS" and "Te faltan recursos para el mantenimiento." or "El mantenimiento se solicita en la mansión.") end
 	elseif action=="PlaceLamp" then
+		if not nearHome(player) then message(player,"Acércate a tu casa para colocar la lámpara."); return end
 		if not rateAllowed(player,"place",0.6) then return end
-		if placeLamp(player) then markDirty(player); message(player,"Tu lámpara de regreso ya está en casa.")
+		if placeLamp(player) then
+		updateHome(player); markDirty(player); message(player,"Tu lámpara de regreso ya está en casa.")
 		else message(player,"La lámpara ya está colocada.") end
 	elseif action=="SkipGuide" then
+		if not rateAllowed(player,"tutorial",0.5) then return end
 		profile.tutorial.skipped=true
-		if placeLamp(player) then profile.tutorial.skipped=true end
-		profile.tutorial.stage="DONE"; profile.revision+=1; markDirty(player)
+		placeLamp(player)
+		profile.tutorial.stage="DONE"; profile.revision+=1
+		updateHome(player); markDirty(player)
 		message(player,"Guía omitida. Brasa conserva su primera lámpara.")
 	elseif action=="Snapshot" then push(player) end
 end)
@@ -412,7 +445,19 @@ while true do
 	currentPhase=phase
 	local _,offset=Domain.phaseAt(elapsed)
 	local walking=phase=="WALK"
-	for _,home in pairs(homes) do WorldBuilder.AnimateHome(home,now,walking) end
+	for owner,home in pairs(homes) do
+		local delta=WorldBuilder.AnimateHome(home,now,walking)
+		if delta and delta.Magnitude>0 then
+			local root=rootPart(owner); local profile=profiles[owner]
+			if root and profile and profile.house then
+				local oldOffset=(home.offset or Vector3.zero)-delta
+				local relative=root.Position-home.origin-oldOffset
+				local level=Config.Levels[profile.house.level]
+				if level and math.abs(relative.X)<=home.width/2+2 and math.abs(relative.Z)<=home.depth/2+12
+					and relative.Y>=-6 and relative.Y<=level.floors*10+8 then root.CFrame=root.CFrame+delta end
+			end
+		end
+	end
 	for _,player in ipairs(Players:GetPlayers()) do
 		if persistence[player]=="PERSISTENT" and now-(lastLeaseRenewal[player] or now)>=35 then
 			lastLeaseRenewal[player]=now

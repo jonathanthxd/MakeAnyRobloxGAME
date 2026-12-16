@@ -1,6 +1,6 @@
 criterion,requirement,source,implementation,status,evidence
 A01,R01,§23.3,Proyecto Rojo independiente compilado y jerarquía comprobada por CI,PASS_CI,https://github.com/jonathanthxd/MakeAnyRobloxGAME/actions/runs/49691928480
-A02,R02,§23.3,HUD básico y lámpara tutorial; guía por piezas pendiente,PARTIAL,
+A02,R02,§23.3,Aro, tabla y lámpara F01 por orden; práctica de 35 s y rescate pendientes,PARTIAL,
 A03,R03,§23.3,Casas por nivel y patas animadas; validar entrada y 8 tallas en Studio,PENDING,
 A04,R04,§23.3,Ciclo y retorno implementados; rutas y 20 ciclos sin prueba,PENDING,
 A05,R05,§23.3,Datos de 6 mundos y 18 postales; escenas/retos incompletos,PARTIAL,

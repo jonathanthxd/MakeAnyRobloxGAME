@@ -15,6 +15,7 @@ local latestCardCount=0
 local textByLocale={
   es={title="MI CASA CAMINANTE",explore="Explorar",returnHome="Volver",upgrade="Ampliar",build="Construir",
     lamp="Lámpara",guide="Guía",logbook="Bitácora",trade="Canjear",destination="Destino",wallet="Saldo",
+    tutorialStart="Guía: recoge el aro de latón en la rampa.",tutorialRing="Guía: recoge ahora la tabla de roble.",tutorialDone="Guía completa. La casa está lista.",
     progress="Casa",hint="Sal por la puerta, recoge paquetes y vuelve por la baliza.",close="Cerrar",
     catalog="PLANOS DE MUEBLES",select="Selecciona un plano",floor="Piso",place="Colocar",rotate="Girar",
     purchase="Comprar",owned="Tienes",postcard="Gana la postal",buttons="Botones",items="Materiales",
@@ -24,6 +25,7 @@ local textByLocale={
     move="Mover",notOwned="Plano bloqueado",source="Origen",lang="ES",loading="Abriendo tu casa…",temporary="Sesión temporal · guardado sin confirmar."},
   en={title="MY WALKING HOUSE",explore="Explore",returnHome="Return",upgrade="Upgrade",build="Build",
     lamp="Lamp",guide="Guide",logbook="Logbook",trade="Exchange",destination="Destination",wallet="Wallet",
+    tutorialStart="Guide: collect the brass ring on the ramp.",tutorialRing="Guide: collect the oak board next.",tutorialDone="Guide complete. Your home is ready.",
     progress="House",hint="Leave through the door, collect parcels, and return to the beacon.",close="Close",
     catalog="FURNITURE PLANS",select="Choose a plan",floor="Floor",place="Place",rotate="Rotate",
     purchase="Buy",owned="Owned",postcard="Earn postcard",buttons="Buttons",items="Materials",
@@ -281,9 +283,11 @@ stateEvent.OnClientEvent:Connect(function(data)
   local wallet=data.wallet or {}
   walletLabel.Text=string.format("T %d   R %d   V %d   B %d",wallet.T or 0,wallet.R or 0,wallet.V or 0,wallet.B or 0)
   progressLabel.Text=string.format("%s L%d · %d/18 · %d/8",L("progress"),data.level or 0,data.cards or 0,data.tripCount or 0)
-  if data.persistence=="PERSISTENT" then hint.Text=L("hint")
-  elseif data.persistence=="LOADING" then hint.Text=L("loading")
-  else hint.Text=L("temporary") end
+  if data.persistence=="LOADING" then hint.Text=L("loading")
+  elseif data.persistence~="PERSISTENT" then hint.Text=L("temporary")
+  elseif data.tutorial=="START" then hint.Text=L("tutorialStart")
+  elseif data.tutorial=="RING" then hint.Text=L("tutorialRing")
+  else hint.Text=L("hint") end
   latestCardCount=data.cards or 0
   local bits=data.cardBits or 0
   local count=0
