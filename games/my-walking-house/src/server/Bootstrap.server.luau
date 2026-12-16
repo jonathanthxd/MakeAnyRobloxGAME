@@ -1,0 +1,351 @@
+-- Server-authoritative core loop, profile mutations, and expedition rewards.
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local Workspace=game:GetService("Workspace")
+local HttpService=game:GetService("HttpService")
+
+local shared=ReplicatedStorage:WaitForChild("MWH")
+local Config=require(shared:WaitForChild("Config"))
+local Domain=require(shared:WaitForChild("Domain"))
+local WorldBuilder=require(script.Parent:WaitForChild("Services"):WaitForChild("WorldBuilder"))
+local ProfileStore=require(script.Parent:WaitForChild("Services"):WaitForChild("ProfileStore"))
+
+local live=Workspace:FindFirstChild("MWH_Live") or Instance.new("Folder")
+live.Name="MWH_Live"; live.Parent=Workspace
+local homesFolder=live:FindFirstChild("Homes") or Instance.new("Folder")
+homesFolder.Name="Homes"; homesFolder.Parent=live
+local worldFolder=live:FindFirstChild("World") or Instance.new("Folder")
+worldFolder.Name="World"; worldFolder.Parent=live
+local remotes=shared:FindFirstChild("Net") or Instance.new("Folder")
+remotes.Name="Net"; remotes.Parent=shared
+local request=remotes:FindFirstChild("Request") or Instance.new("RemoteEvent")
+request.Name="Request"; request.Parent=remotes
+local stateEvent=remotes:FindFirstChild("State") or Instance.new("RemoteEvent")
+stateEvent.Name="State"; stateEvent.Parent=remotes
+
+local profiles,tokens,persistence,homes,slots,trips,rate={},{},{},{},{},{},{}
+local saving,dirty,lastLeaseRenewal={},{},{}
+local worldInstance,activeWorldId=nil,nil
+local cycleOrdinal=-1
+local epoch=Workspace:GetServerTimeNow()
+local currentPhase="DOCK"
+
+local function rootPart(player)
+	local character=player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+local function teleport(player,position)
+	local character=player.Character
+	if character and character.Parent then character:PivotTo(CFrame.new(position)) end
+end
+local function homePosition(player)
+	return homes[player] and homes[player].origin+Vector3.new(0,5,homes[player].depth*0.5+10) or Vector3.new(0,8,0)
+end
+local function message(player,text)
+	if profiles[player] then stateEvent:FireClient(player,{kind="Notice",text=text}) end
+end
+local function rateAllowed(player,key,seconds)
+	local user=rate[player] or {}; rate[player]=user
+	local now=os.clock()
+	if now-(user[key] or 0)<seconds then return false end
+	user[key]=now
+	return true
+end
+local function markDirty(player)
+	if not profiles[player] then return end
+	dirty[player]=true
+	if saving[player] then return end
+	saving[player]=true
+	task.spawn(function()
+		while dirty[player] and profiles[player] do
+			dirty[player]=false
+			local ok,why=ProfileStore.Save(player.UserId,tokens[player],profiles[player])
+			if ok and persistence[player]=="SAVE_PENDING" then persistence[player]="PERSISTENT" end
+			if not ok and (persistence[player]=="PERSISTENT" or persistence[player]=="SAVE_PENDING") then
+				persistence[player]="SAVE_PENDING"
+				message(player,"Aún no se confirmó el guardado. Tu progreso queda en memoria mientras reintentamos.")
+				task.wait(2)
+				local retry=ProfileStore.Save(player.UserId,tokens[player],profiles[player])
+				if retry then persistence[player]="PERSISTENT"
+				else message(player,"Guardado pendiente. No cierres la sesión hasta que vuelva a confirmarse.") end
+			end
+		end
+		saving[player]=nil
+	end)
+end
+local function restoreLampVisual(player)
+	local profile=profiles[player]; local home=homes[player]
+	if not profile or not home then return end
+	local already=false
+	for _,object in ipairs(profile.house.objects) do if object.item=="F01" then already=true break end end
+	if not already then return end
+	if home.model:FindFirstChild("F01_HomecomingLamp") then return end
+	local lamp=Instance.new("Model"); lamp.Name="F01_HomecomingLamp"; lamp:SetAttribute("OwnerUserId",player.UserId)
+	local base=Instance.new("Part"); base.Name="CopperFoot"; base.Size=Vector3.new(1.5,0.5,1.5); base.Anchored=true
+	base.Material=Enum.Material.Metal; base.Color=Color3.fromHex("#B84F39")
+	base.CFrame=CFrame.new(home.origin+Vector3.new(-3,1,0)); base.Parent=lamp
+	local bulb=Instance.new("Part"); bulb.Name="WarmGlass"; bulb.Shape=Enum.PartType.Ball
+	bulb.Size=Vector3.new(1.3,1.3,1.3); bulb.Anchored=true; bulb.Material=Enum.Material.Neon
+	bulb.Color=Color3.fromHex("#E8AE57"); bulb.CFrame=base.CFrame*CFrame.new(0,1,0); bulb.Parent=lamp
+	local light=Instance.new("PointLight"); light.Color=bulb.Color; light.Range=14; light.Brightness=1.4; light.Parent=bulb
+	lamp.Parent=home.model
+end
+local function placeLamp(player)
+	local profile=profiles[player]; local home=homes[player]
+	if not profile or not home then return false end
+	local hadPlan=Domain.hasPlan(profile,"F01")
+	if not hadPlan then table.insert(profile.plans,"F01") end
+	local already=false
+	for _,object in ipairs(profile.house.objects) do if object.item=="F01" then already=true break end end
+	if already then restoreLampVisual(player); return false end
+	table.insert(profile.house.objects,{id=profile.nextObjectId,item="F01",floor=1,i=-1,j=1,quarter=0,color="HONEY",on=true})
+	profile.nextObjectId+=1
+	profile.tutorial.stage="DONE"
+	profile.revision+=1
+	restoreLampVisual(player)
+	return true
+end
+
+local startTrip
+local function updateHome(player)
+	local old=homes[player]
+	if old then WorldBuilder.Destroy(old) end
+	homes[player]=WorldBuilder.BuildHome(player,slots[player] or 1,profiles[player],function(actor,actionId)
+		if actor==player and actionId=="EXPLORE" then startTrip(actor) end
+	end)
+	restoreLampVisual(player)
+end
+
+startTrip=function(player)
+	local profile=profiles[player]
+	if not profile or persistence[player]=="LOCKED" or persistence[player]=="LOCKED_OR_INVALID_PROFILE" then return end
+	local phase,offset=Domain.phaseAt(Workspace:GetServerTimeNow()-epoch)
+	local remaining=(phase=="EXPLORE" and Config.Cycle.exploreEnd-offset)
+		or (phase=="RECALL" and Config.Cycle.recallEnd-offset) or 0
+	if phase~="EXPLORE" and phase~="RECALL" then message(player,"La siguiente parada abre pronto."); return end
+	if remaining<=Config.Cycle.closeExitAt then message(player,"La rampa ya está cerrando."); return end
+	if trips[player] then message(player,"Ya estás explorando esta parada."); return end
+	if not rateAllowed(player,"explore",0.6) then return end
+	local newTrip={
+		id=HttpService:GenerateGUID(false),active=true,world=activeWorldId or "W01",
+		cycle=cycleOrdinal,collected={},count=0,rewards={T=0,R=0,V=0},buttons=0,cardIds={},puzzles={}
+	}
+	trips[player]=newTrip; profile.pendingTrip=newTrip
+	profile.tutorial.stage=profile.tutorial.stage=="START" and "EXPLORING" or profile.tutorial.stage
+	profile.revision+=1; markDirty(player)
+	teleport(player,Vector3.new(0,5,62))
+	message(player,"Sigue las huellas. Recoge paquetes y vuelve por la baliza.")
+end
+
+local function settle(player,manual)
+	local trip=trips[player]; local profile=profiles[player]
+	if not trip or not trip.active or not profile then return false end
+	trip.active=false
+	local ok,result=Domain.settleTrip(profile,trip,manual==true)
+	if not ok and result~="ALREADY_APPLIED" then
+		message(player,"No pudimos cerrar este viaje. Tu carga sigue protegida.")
+		trip.active=true
+		return false
+	end
+	profile.pendingTrip=nil
+	trips[player]=nil
+	if profile.tutorial.stage=="COLLECTED" then profile.tutorial.stage="RETURNED" end
+	profile.revision+=1; markDirty(player)
+	teleport(player,homePosition(player))
+	return true
+end
+
+local function handleWorldPrompt(player,actionId)
+	local profile=profiles[player]
+	local trip=trips[player]
+	if not profile then return end
+	if actionId=="RETURN" then
+		if trip then
+			if rateAllowed(player,"return",0.6) and settle(player,true) then message(player,"Llegaste a casa. La carga ya está a salvo.") end
+		else message(player,"No tienes un viaje abierto.") end
+		return
+	end
+	local worldId,route,node=string.match(actionId,"^(W%d%d):(%d+):(%d+)$")
+	if worldId then
+		if not trip or not trip.active then message(player,"Primero sal por la puerta de tu casa."); return end
+		if worldId~=trip.world then message(player,"Ese paquete pertenece a otra parada."); return end
+		local nodeIndex=tonumber(node)
+		local root=rootPart(player)
+		local expected=Vector3.new(-56+(nodeIndex-1)*16,4,96+(nodeIndex%3)*28)
+		if not root or (root.Position-expected).Magnitude>16 then return end
+		local phase=Domain.phaseAt(Workspace:GetServerTimeNow()-epoch)
+		if phase~="EXPLORE" and phase~="RECALL" then message(player,"La parada ya se está cerrando."); return end
+		if trip.count>=8 then message(player,"Mochila llena. Todavía caben postales."); return end
+		if trip.collected[actionId] then message(player,"Ya recogiste este paquete."); return end
+		if not rateAllowed(player,"collect",0.22) then return end
+		trip.collected[actionId]=true; trip.count+=1
+		local index=tonumber(node)
+		local key=({[1]="T",[2]="R",[3]="V"})[((index-1)%3)+1]
+		local amount=key=="T" and 4 or key=="R" and 3 or 2
+		trip.rewards[key]+=amount
+		if trip.count>=6 then trip.buttons+=1 end
+		profile.pendingTrip=trip; profile.revision+=1
+		if trip.count>=2 and profile.tutorial.stage=="EXPLORING" then profile.tutorial.stage="COLLECTED" end
+		markDirty(player); message(player,"Paquete guardado · "..trip.count.."/8")
+		return
+	end
+	local cardId=string.match(actionId,"^(P%d%d)$")
+	if cardId then
+		if not trip or not trip.active then message(player,"Sal primero a explorar."); return end
+		local number=tonumber(string.sub(cardId,2))
+		local card=Config.Postcards[number]
+		if not card or card.world~=trip.world then message(player,"Esta postal pertenece a otra parada."); return end
+		local root=rootPart(player)
+		local stationPos=card.station=="B" and Vector3.new(-24,3.8,118) or card.station=="C" and Vector3.new(0,3.8,150) or Vector3.new(24,3.8,184)
+		if not root or (root.Position-stationPos).Magnitude>16 then return end
+		if Domain.hasCard(profile,cardId) or table.find(trip.cardIds,cardId) then message(player,"Ya tienes esta postal."); return end
+		if #trip.cardIds>=3 then message(player,"Ya recuperaste las tres postales de esta parada."); return end
+		table.insert(trip.cardIds,cardId); profile.pendingTrip=trip; profile.revision+=1
+		markDirty(player); message(player,"Postal recuperada · "..(Domain.cardCount(profile)+#trip.cardIds).."/18")
+	end
+end
+
+local function onPrompt(player,actionId) handleWorldPrompt(player,actionId) end
+local function snapshot(player,now)
+	local profile=profiles[player]; if not profile then return nil end
+	local elapsed=now-epoch
+	local phase,offset=Domain.phaseAt(elapsed)
+	local boundary=phase=="DOCK" and Config.Cycle.dockEnd
+		or phase=="EXPLORE" and Config.Cycle.exploreEnd
+		or phase=="RECALL" and Config.Cycle.recallEnd
+		or phase=="SEAL" and Config.Cycle.sealEnd or Config.Cycle.walkEnd
+	local world=activeWorldId or "W01"
+	return {kind="Snapshot",phase=phase,seconds=math.max(0,math.ceil(boundary-offset)),world=world,
+		worldName=Config.Worlds[world].name,wallet=profile.wallet,level=profile.house.level,
+		cards=Domain.cardCount(profile),cardBits=profile.story.cardBits,tripCount=trips[player] and trips[player].count or 0,
+		tripOpen=trips[player]~=nil,planCount=#profile.plans,persistence=persistence[player] or "LOADING",
+		tutorial=profile.tutorial.stage}
+end
+local function push(player)
+	local data=snapshot(player,Workspace:GetServerTimeNow())
+	if data then stateEvent:FireClient(player,data) end
+end
+
+request.OnServerEvent:Connect(function(player,payload)
+	if type(payload)~="table" or type(payload.action)~="string" or #payload.action>32 then return end
+	local profile=profiles[player]
+	if not profile then return end
+	if persistence[player]=="LOCKED" or persistence[player]=="LOCKED_OR_INVALID_PROFILE" then
+		message(player,"Tu casa sigue abierta en otra sesión o no pudimos leerla con seguridad."); return
+	end
+	local action=payload.action
+	if action=="Explore" then
+		local root=rootPart(player); local home=homes[player]
+		if root and home and (root.Position-home.origin).Magnitude<=32 then startTrip(player) end
+	elseif action=="Return" then
+		local root=rootPart(player)
+		if trips[player] and root and (root.Position-Vector3.new(0,5,70)).Magnitude<=24 then handleWorldPrompt(player,"RETURN") end
+	elseif action=="Upgrade" then
+		if not rateAllowed(player,"upgrade",0.6) then return end
+		local ok,detail=Domain.upgrade(profile)
+		if not ok then
+			local text=detail=="NEED_CARDS" and "Necesitas más postales para ampliar."
+				or detail=="MAX_LEVEL" and "Tu casa ya alcanzó su talla máxima." or "Te faltan materiales para ampliar."
+			message(player,text); return
+		end
+		updateHome(player); markDirty(player); message(player,"Casa ampliada · "..detail.name)
+	elseif action=="PlaceLamp" then
+		if not rateAllowed(player,"place",0.6) then return end
+		if placeLamp(player) then markDirty(player); message(player,"Tu lámpara de regreso ya está en casa.")
+		else message(player,"La lámpara ya está colocada.") end
+	elseif action=="SkipGuide" then
+		profile.tutorial.skipped=true
+		if placeLamp(player) then profile.tutorial.skipped=true end
+		profile.tutorial.stage="DONE"; profile.revision+=1; markDirty(player)
+		message(player,"Guía omitida. Brasa conserva su primera lámpara.")
+	elseif action=="Snapshot" then push(player) end
+end)
+
+local function allocateSlot(player)
+	for i=1,4 do
+		local used=false
+		for owner,slot in pairs(slots) do if slot==i and owner~=player then used=true break end end
+		if not used then slots[player]=i; return i end
+	end
+end
+local function loadPlayer(player)
+	if #Players:GetPlayers()>4 then player:Kick("My Walking House admite hasta cuatro jugadores por servidor."); return end
+	local profile,token,status=ProfileStore.Load(player.UserId)
+	profiles[player]=profile; tokens[player]=token; persistence[player]=string.match(status or "","^SESSION_ONLY") and "SESSION_ONLY" or status; lastLeaseRenewal[player]=Workspace:GetServerTimeNow()
+	local slot=allocateSlot(player)
+	if not slot then player:Kick("El convoy está completo."); return end
+	updateHome(player)
+	if profile.pendingTrip and profile.pendingTrip.id then
+		local restored=profile.pendingTrip
+		if restored.cycle==cycleOrdinal then trips[player]=restored
+		else
+			Domain.settleTrip(profile,restored,false); profile.pendingTrip=nil; markDirty(player)
+		end
+	end
+	if status=="LOCKED" or status=="LOCKED_OR_INVALID_PROFILE" then
+		persistence[player]=status; message(player,"Tu casa sigue abierta en otra sesión. No reemplazamos tus datos.")
+	elseif persistence[player]=="SESSION_ONLY" then
+		message(player,"Guardado no disponible en este lugar. Esta sesión será temporal.")
+	end
+	player.CharacterAdded:Connect(function()
+		task.wait(0.35)
+		if homes[player] then teleport(player,homePosition(player)) end
+	end)
+	if player.Character and homes[player] then teleport(player,homePosition(player)) end
+	push(player)
+end
+local function buildStop(ordinal)
+	if worldInstance then WorldBuilder.Destroy(worldInstance); worldInstance=nil end
+	local worldIndex=(ordinal%6)+1
+	local routeIndex=(math.floor(ordinal/6)%3)+1
+	activeWorldId=Config.Routes[routeIndex][worldIndex]
+	worldInstance=WorldBuilder.BuildWorld(activeWorldId,routeIndex,onPrompt)
+end
+local function closeTrips()
+	for player,trip in pairs(trips) do
+		if trip and trip.active and profiles[player] then
+			if settle(player,false) then message(player,"Pipa te trajo a casa. Conservas tu carga.") end
+		end
+	end
+end
+
+Players.PlayerAdded:Connect(function(player) task.spawn(loadPlayer,player) end)
+Players.PlayerRemoving:Connect(function(player)
+	local profile=profiles[player]
+	if profile then
+		local trip=trips[player]
+		if trip and trip.active then
+			Domain.settleTrip(profile,trip,false)
+			profile.pendingTrip=nil
+		end
+		ProfileStore.Release(player.UserId,tokens[player],profile)
+	end
+	WorldBuilder.Destroy(homes[player])
+	profiles[player]=nil; tokens[player]=nil; homes[player]=nil; trips[player]=nil; slots[player]=nil; persistence[player]=nil; rate[player]=nil; lastLeaseRenewal[player]=nil
+end)
+for _,player in ipairs(Players:GetPlayers()) do task.spawn(loadPlayer,player) end
+
+local lastPush=0
+while true do
+	local now=Workspace:GetServerTimeNow()
+	local elapsed=now-epoch
+	local ordinal=math.floor(elapsed/Config.Cycle.length)
+	local phase=Domain.phaseAt(elapsed)
+	if ordinal~=cycleOrdinal then cycleOrdinal=ordinal; buildStop(ordinal) end
+	if currentPhase=="RECALL" and phase=="SEAL" then closeTrips() end
+	currentPhase=phase
+	local _,offset=Domain.phaseAt(elapsed)
+	local walking=phase=="WALK"
+	for _,home in pairs(homes) do WorldBuilder.AnimateHome(home,now,walking) end
+	for _,player in ipairs(Players:GetPlayers()) do
+		if persistence[player]=="PERSISTENT" and now-(lastLeaseRenewal[player] or now)>=35 then
+			lastLeaseRenewal[player]=now
+			markDirty(player)
+		end
+	end
+	if now-lastPush>=1 then
+		lastPush=now
+		for _,player in ipairs(Players:GetPlayers()) do push(player) end
+	end
+	task.wait(0.1)
+end
